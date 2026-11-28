@@ -7,7 +7,8 @@ import Explore from "./pages/Explore";
 import PlanTrip from "./pages/PlanTrip";
 import Map from "./pages/Map";
 import About from "./pages/About";
-
+import Signup from "./pages/Signup";
+import Login from "./pages/Login";
 import "./App.css";
 
 function App() {
@@ -22,6 +23,8 @@ function App() {
           <Route path="/plan-trip" element={<PlanTrip />} />
           <Route path="/map" element={<Map />} />
           <Route path="/about" element={<About />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/login" element={<Login />} />
         </Routes>
       </main>
 

@@ -7,3 +7,16 @@
   color: #16834a;
   font-weight: 700;
 }
+
+.welcome-user {
+  color: #16834a;
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}

@@ -1,10 +1,38 @@
 
-import { NavLink } from "react-router-dom";
+import { useState } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
 import "./Navbar.css";
 
 function Navbar() {
+  const navigate = useNavigate();
+
+  // Check whether a user is logged in
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("user")) || null;
+    } catch {
+      return null;
+    }
+  });
+
+  // Logout functionality
+ const handleLogout = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+
+  setUser(null);
+
+  navigate("/login", {
+    replace: true,
+    state: {
+      message: "You have been logged out successfully. Please login again.",
+    },
+  });
+};
+
   return (
     <nav className="navbar">
+
       <NavLink to="/" className="logo">
         <span className="logo-icon">✈</span>
         Travel<span>Genie</span>
@@ -19,8 +47,38 @@ function Navbar() {
       </div>
 
       <div className="nav-actions">
-        <button className="login-btn">Login</button>
-        <button className="signup-btn">Sign Up</button>
+
+        {user ? (
+          <>
+            <span className="welcome-user">
+              Hi, {user.name}
+            </span>
+
+            <button
+              className="signup-btn"
+              onClick={handleLogout}
+            >
+              Logout
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              className="login-btn"
+              onClick={() => navigate("/login")}
+            >
+              Login
+            </button>
+
+            <button
+              className="signup-btn"
+              onClick={() => navigate("/signup")}
+            >
+              Sign Up
+            </button>
+          </>
+        )}
+
       </div>
     </nav>
   );

@@ -16,36 +16,60 @@ function Navbar() {
   });
 
   // Logout functionality
- const handleLogout = () => {
-  localStorage.removeItem("token");
-  localStorage.removeItem("user");
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
 
-  setUser(null);
+    setUser(null);
 
-  navigate("/login", {
-    replace: true,
-    state: {
-      message: "You have been logged out successfully. Please login again.",
-    },
-  });
-};
+    navigate("/login", {
+      replace: true,
+      state: {
+        message: "You have been logged out successfully. Please login again.",
+      },
+    });
+  };
 
   return (
     <nav className="navbar">
 
+      {/* LOGO */}
       <NavLink to="/" className="logo">
         <span className="logo-icon">✈</span>
         Travel<span>Genie</span>
       </NavLink>
 
+      {/* NAVIGATION LINKS */}
       <div className="nav-links">
-        <NavLink to="/" end>Home</NavLink>
-        <NavLink to="/explore">Explore</NavLink>
-        <NavLink to="/plan-trip">AI Trip Planner</NavLink>
-        <NavLink to="/map">Nearby Attractions</NavLink>
-        <NavLink to="/about">About</NavLink>
+        <NavLink to="/" end>
+          Home
+        </NavLink>
+
+        <NavLink to="/explore">
+          Explore
+        </NavLink>
+
+        <NavLink to="/plan-trip">
+          AI Trip Planner
+        </NavLink>
+
+        <NavLink to="/map">
+          Nearby Attractions
+        </NavLink>
+
+        <NavLink to="/about">
+          About
+        </NavLink>
+
+        {/* MY TRIPS - Only visible after login */}
+        {user && (
+          <NavLink to="/my-trips">
+            My Trips
+          </NavLink>
+        )}
       </div>
 
+      {/* AUTHENTICATION ACTIONS */}
       <div className="nav-actions">
 
         {user ? (
@@ -80,6 +104,7 @@ function Navbar() {
         )}
 
       </div>
+
     </nav>
   );
 }

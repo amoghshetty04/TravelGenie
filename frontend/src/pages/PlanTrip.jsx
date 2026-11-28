@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -8,9 +9,10 @@ function parseItinerary(markdown) {
   const lines = markdown.split("\n");
 
   const days = [];
-  let intro = [];
-  let summary = [];
-  let tips = [];
+  const intro = [];
+  const summary = [];
+  const tips = [];
+
   let currentDay = null;
   let section = "intro";
 
@@ -65,6 +67,8 @@ function parseItinerary(markdown) {
 }
 
 function PlanTrip() {
+  const navigate = useNavigate();
+
   // Trip planner states
   const [destination, setDestination] = useState("");
   const [duration, setDuration] = useState("3 Days");
@@ -81,6 +85,10 @@ function PlanTrip() {
 
   // Itinerary navigation state
   const [selectedSection, setSelectedSection] = useState("day-1");
+
+  // Save trip states
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
 
   const parsedItinerary = itinerary
     ? parseItinerary(itinerary)
@@ -119,6 +127,7 @@ function PlanTrip() {
       setItinerary("");
       setAiError("");
       setAiProvider("");
+      setSaveMessage("");
       setSelectedSection("day-1");
 
       const response = await fetch(
@@ -178,6 +187,70 @@ function PlanTrip() {
     }
   };
 
+  // Save generated trip to MongoDB
+  const handleSaveTrip = async () => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      navigate("/login", {
+        state: {
+          message: "Please login to save your trip.",
+        },
+      });
+      return;
+    }
+
+    if (!itinerary) {
+      setSaveMessage("Please generate an itinerary first.");
+      return;
+    }
+
+    try {
+      setIsSaving(true);
+      setSaveMessage("");
+
+      const response = await fetch(
+        "http://localhost:8000/api/trips",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            destination: destination.trim(),
+            travelDate: tripDate,
+            duration,
+            travellers: Number(travellers),
+            budget,
+            interests,
+            itinerary,
+            aiProvider,
+          }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Failed to save trip."
+        );
+      }
+
+      setSaveMessage("Trip saved successfully!");
+
+    } catch (error) {
+      console.error("Save trip error:", error);
+
+      setSaveMessage(
+        error.message || "Unable to save trip."
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   // Navigate between days
   const currentDayIndex = parsedItinerary?.days.findIndex(
     (day) => `day-${day.number}` === selectedSection
@@ -230,7 +303,9 @@ function PlanTrip() {
 
       {/* PAGE HEADING */}
       <div className="section-heading">
-        <p className="eyebrow">YOUR PERSONAL AI TRAVEL COMPANION</p>
+        <p className="eyebrow">
+          YOUR PERSONAL AI TRAVEL COMPANION
+        </p>
 
         <h2>Plan Your Dream Trip</h2>
 
@@ -498,6 +573,30 @@ function PlanTrip() {
 
             </div>
           )}
+
+          {/* SAVE TRIP BUTTON */}
+          <div className="save-trip-container">
+            <button
+              type="button"
+              className="primary-btn save-trip-btn"
+              onClick={handleSaveTrip}
+              disabled={isSaving}
+            >
+              {isSaving ? "Saving Trip..." : "♡ Save This Trip"}
+            </button>
+
+            {saveMessage && (
+              <p
+                className={
+                  saveMessage.includes("successfully")
+                    ? "auth-success"
+                    : "auth-error"
+                }
+              >
+                {saveMessage}
+              </p>
+            )}
+          </div>
 
         </section>
       )}

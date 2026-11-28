@@ -47,7 +47,7 @@ const generateWithGroq = async (prompt) => {
       {
         role: "system",
         content:
-          "You are TravelGenie, an intelligent travel planning assistant. Generate practical and personalized travel itineraries.",
+          "You are TravelGenie, an intelligent travel planning assistant. Generate practical, personalized and well-structured travel itineraries. Follow the requested Markdown format exactly.",
       },
       {
         role: "user",
@@ -97,30 +97,111 @@ const generateItinerary = async (req, res) => {
       });
     }
 
-    // Create AI prompt
+    // Extract number of days from duration
+    const durationMatch = String(duration).match(/\d+/);
+    const numberOfDays = durationMatch
+      ? Number(durationMatch[0])
+      : 3;
+
+    if (numberOfDays < 1 || numberOfDays > 10) {
+      return res.status(400).json({
+        success: false,
+        message: "Trip duration must be between 1 and 10 days.",
+      });
+    }
+
+    // =====================================
+    // Standardized AI prompt
+    // =====================================
+
     const prompt = `
 You are TravelGenie, an intelligent travel planning assistant.
 
-Create a personalized ${duration}-day travel itinerary for ${destination}.
+Create a personalized ${numberOfDays}-day travel itinerary for ${destination}.
 
-Trip details:
+TRIP DETAILS:
+- Destination: ${destination}
 - Travel date: ${travelDate}
+- Duration: ${numberOfDays} days
 - Number of travellers: ${travellers}
 - Total budget: ${budget}
 - Interests: ${interests.join(", ")}
 
-Requirements:
-1. Create a day-wise itinerary.
-2. Suggest places to visit each day.
-3. Include local food recommendations.
-4. Suggest suitable activities.
-5. Consider the user's interests.
-6. Provide an estimated daily budget.
-7. Keep the plan practical and realistic.
-8. Include a short travel tip.
-9. Do not invent exact opening hours or claim availability without verified information.
+REQUIREMENTS:
 
-Format the response clearly using Markdown headings and bullet points.
+1. Create exactly ${numberOfDays} days of itinerary.
+2. Divide activities into Morning, Afternoon and Evening.
+3. Suggest geographically relevant places.
+4. Include local food recommendations.
+5. Suggest activities based on the user's interests.
+6. Provide estimated daily costs.
+7. Keep the plan practical and realistic.
+8. Include an overall budget summary.
+9. Include useful travel tips.
+10. Never invent exact opening hours, prices or activity availability.
+11. Clearly label estimated prices and mention when details require verification.
+12. Consider travel time between attractions.
+13. Avoid recommending geographically distant places as if they are nearby.
+
+IMPORTANT OUTPUT FORMAT:
+
+Start with a short introduction and trip overview.
+
+For EVERY day, use exactly this heading structure:
+
+## Day 1 - Day Title
+
+### Morning
+- Activities and places to visit.
+
+### Afternoon
+- Activities and places to visit.
+
+### Evening
+- Activities and places to visit.
+
+### Food Recommendations
+- Local food suggestions.
+
+### Estimated Daily Budget
+- Estimated costs for the day.
+
+Continue using the same format for every day.
+
+For example:
+## Day 2 - Day Title
+## Day 3 - Day Title
+
+Continue numbering until Day ${numberOfDays}.
+
+AFTER THE FINAL DAY:
+
+Use this exact heading:
+
+## Trip Summary
+
+Include:
+- Accommodation cost
+- Transportation cost
+- Food cost
+- Activities and entry fees
+- Miscellaneous expenses
+- Total estimated budget
+
+Then use:
+
+## Travel Tips
+
+Include useful destination-specific travel advice.
+
+IMPORTANT FORMATTING RULES:
+
+- Do not combine multiple days under one heading.
+- Do not put day headings inside tables.
+- Every day must start with a separate level-two Markdown heading.
+- Use Markdown headings and bullet points consistently.
+- Do not omit any day.
+- Do not include a separate day beyond the requested duration.
 `;
 
     // =====================================

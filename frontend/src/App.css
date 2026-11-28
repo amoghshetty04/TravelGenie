@@ -788,3 +788,233 @@ body,
   border-radius: 20px;
   font-size: 13px;
 }
+
+/* DAY-WISE ITINERARY NAVIGATION */
+
+.itinerary-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 25px 0;
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 15px;
+}
+
+.itinerary-tab {
+  padding: 11px 20px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: white;
+  color: #374151;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: 0.2s ease;
+}
+
+.itinerary-tab:hover {
+  border-color: #16834a;
+  color: #16834a;
+}
+
+.itinerary-tab.active {
+  background: #16834a;
+  color: white;
+  border-color: #16834a;
+}
+
+.itinerary-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-top: 25px;
+}
+
+.itinerary-navigation p {
+  color: #555;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.itinerary-nav-btn {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #16834a;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.itinerary-nav-btn:hover:not(:disabled) {
+  background: #106638;
+}
+
+.itinerary-nav-btn:disabled {
+  background: #d1d5db;
+  color: #777;
+  cursor: not-allowed;
+}
+
+.itinerary-intro {
+  margin-bottom: 20px;
+}
+
+@media (max-width: 600px) {
+  .itinerary-navigation {
+    flex-wrap: wrap;
+  }
+
+  .itinerary-nav-btn {
+    padding: 10px 13px;
+  }
+
+  .itinerary-tab {
+    padding: 9px 13px;
+  }
+}
+
+/* ABOUT PAGE */
+
+.about-page {
+  width: 100%;
+  padding: 50px 7%;
+}
+
+.about-hero {
+  text-align: center;
+  max-width: 850px;
+  margin: 30px auto 70px;
+}
+
+.about-hero h1 {
+  font-size: 42px;
+  margin: 15px 0;
+}
+
+.about-hero > p:not(.eyebrow) {
+  color: #555;
+  line-height: 1.8;
+}
+
+.about-description {
+  margin-top: 25px;
+  font-size: 16px;
+}
+
+.about-mission {
+  max-width: 900px;
+  margin: 0 auto 80px;
+  text-align: center;
+}
+
+.about-mission h2 {
+  font-size: 30px;
+  margin-bottom: 18px;
+}
+
+.about-mission p {
+  color: #666;
+  line-height: 1.9;
+}
+
+.about-features {
+  margin-bottom: 80px;
+}
+
+.about-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  margin-top: 35px;
+}
+
+.about-feature-card {
+  padding: 28px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: white;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.about-feature-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.07);
+}
+
+.about-feature-icon {
+  font-size: 32px;
+  margin-bottom: 15px;
+}
+
+.about-feature-card h3 {
+  margin-bottom: 12px;
+  font-size: 19px;
+}
+
+.about-feature-card p {
+  color: #666;
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+.about-technology {
+  text-align: center;
+  margin-bottom: 80px;
+}
+
+.technology-list {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 30px;
+}
+
+.technology-tag {
+  padding: 12px 20px;
+  border-radius: 25px;
+  background: #e8f5ec;
+  color: #16834a;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.about-closing {
+  text-align: center;
+  padding: 50px 20px;
+  background: #f0f8f2;
+  border-radius: 16px;
+}
+
+.about-closing h2 {
+  margin-bottom: 15px;
+}
+
+.about-closing p {
+  color: #555;
+  line-height: 1.7;
+}
+
+@media (max-width: 900px) {
+  .about-feature-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .about-page {
+    padding: 35px 5%;
+  }
+
+  .about-hero h1 {
+    font-size: 30px;
+  }
+
+  .about-feature-grid {
+    grid-template-columns: 1fr;
+  }
+}

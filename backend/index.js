@@ -6,16 +6,18 @@ const osmRoutes = require("./routes/osmRoutes");
 const destinationRoutes = require("./routes/destinationRoutes");
 const aiRoutes = require("./routes/aiRoutes");
 const connectDB = require("./config/db");
-
+const authRoutes = require("./routes/authRoutes");
 const app = express();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
+app.use("/api/auth", authRoutes);
 app.use("/api/destinations", destinationRoutes);
 app.use("/api/osm", osmRoutes);
 app.use("/api/ai", aiRoutes);
 // Health check API
+
 app.get("/api/health", (req, res) => {
     res.status(200).json({
         success: true,
@@ -24,6 +26,14 @@ app.get("/api/health", (req, res) => {
     });
 });
 
+const protect = require("./middleware/authMiddleware");
+
+app.get("/api/auth/profile", protect, (req, res) => {
+  res.status(200).json({
+    success: true,
+    user: req.user,
+  });
+});
 // Start server after database connection
 const PORT = process.env.PORT || 8000;
 

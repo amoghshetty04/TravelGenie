@@ -1,0 +1,9 @@
+.nav-links a {
+  text-decoration: none;
+  color: inherit;
+}
+
+.nav-links a.active {
+  color: #16834a;
+  font-weight: 700;
+}

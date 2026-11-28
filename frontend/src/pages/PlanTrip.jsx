@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { jsPDF } from "jspdf";
 
 // Split the AI response into separate sections
 function parseItinerary(markdown) {
@@ -89,6 +90,9 @@ function PlanTrip() {
   // Save trip states
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
+
+  // PDF state
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const parsedItinerary = itinerary
     ? parseItinerary(itinerary)
@@ -248,6 +252,129 @@ function PlanTrip() {
       );
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  // Download complete itinerary as PDF
+  const handleDownloadPDF = () => {
+    if (!itinerary) {
+      alert("Please generate an itinerary first!");
+      return;
+    }
+
+    try {
+      setIsDownloading(true);
+
+      const doc = new jsPDF();
+
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+
+      const margin = 15;
+      const maxWidth = pageWidth - margin * 2;
+
+      let y = 20;
+
+      // Add text with automatic page breaks
+      const addText = (text, fontSize = 10, isBold = false) => {
+        doc.setFont("helvetica", isBold ? "bold" : "normal");
+        doc.setFontSize(fontSize);
+
+        const lines = doc.splitTextToSize(
+          String(text),
+          maxWidth
+        );
+
+        for (const line of lines) {
+          if (y + 7 > pageHeight - 15) {
+            doc.addPage();
+            y = 20;
+          }
+
+          doc.text(line, margin, y);
+          y += 6;
+        }
+      };
+
+      // PDF heading
+      addText("TRAVELGENIE AI", 20, true);
+      y += 3;
+
+      addText("Your Personalized Travel Itinerary", 14, true);
+      y += 5;
+
+      // Trip details
+      addText(`Destination: ${destination}`, 12, true);
+      addText(`Travel Date: ${tripDate}`);
+      addText(`Duration: ${duration}`);
+      addText(`Travellers: ${travellers}`);
+      addText(`Budget: ${budget.replace(/₹/g, "INR ")}`);
+      addText(`Interests: ${interests.join(", ")}`);
+      addText(`AI Provider: ${aiProvider || "AI"}`);
+
+      y += 8;
+
+      // Itinerary heading
+      addText("YOUR COMPLETE ITINERARY", 15, true);
+      y += 3;
+
+      // Convert Markdown into readable plain text
+      const plainText = itinerary
+        .replace(/^#{1,6}\s*/gm, "")
+        .replace(/\*\*(.*?)\*\*/g, "$1")
+        .replace(/\*(.*?)\*/g, "$1")
+        .replace(/\[(.*?)\]\(.*?\)/g, "$1")
+        .replace(/^\s*[-*]\s+/gm, "- ")
+        .replace(/^\s*\d+\.\s+/gm, "- ")
+        .replace(/₹/g, "INR ")
+        .replace(/`/g, "");
+
+      // Add complete itinerary paragraph by paragraph
+      const paragraphs = plainText.split("\n");
+
+      paragraphs.forEach((paragraph) => {
+        const line = paragraph.trim();
+
+        if (!line) {
+          y += 3;
+          return;
+        }
+
+        addText(line, 10);
+      });
+
+      // Add footer to every page
+      const totalPages = doc.internal.getNumberOfPages();
+
+      for (let i = 1; i <= totalPages; i++) {
+        doc.setPage(i);
+
+        doc.setFontSize(9);
+        doc.setFont("helvetica", "normal");
+
+        doc.text(
+          `TravelGenie AI | Page ${i} of ${totalPages}`,
+          pageWidth / 2,
+          pageHeight - 8,
+          { align: "center" }
+        );
+      }
+
+      // Generate filename
+      const safeDestination = destination.replace(
+        /[^a-z0-9]/gi,
+        "_"
+      );
+
+      const filename = `TravelGenie_${safeDestination}.pdf`;
+
+      doc.save(filename);
+
+    } catch (error) {
+      console.error("PDF download error:", error);
+      alert("Unable to generate PDF. Please try again.");
+    } finally {
+      setIsDownloading(false);
     }
   };
 
@@ -574,8 +701,9 @@ function PlanTrip() {
             </div>
           )}
 
-          {/* SAVE TRIP BUTTON */}
+          {/* SAVE TRIP AND DOWNLOAD PDF */}
           <div className="save-trip-container">
+
             <button
               type="button"
               className="primary-btn save-trip-btn"
@@ -583,6 +711,17 @@ function PlanTrip() {
               disabled={isSaving}
             >
               {isSaving ? "Saving Trip..." : "♡ Save This Trip"}
+            </button>
+
+            <button
+              type="button"
+              className="primary-btn download-pdf-btn"
+              onClick={handleDownloadPDF}
+              disabled={isDownloading}
+            >
+              {isDownloading
+                ? "Generating PDF..."
+                : "↓ Download Itinerary PDF"}
             </button>
 
             {saveMessage && (
@@ -596,6 +735,7 @@ function PlanTrip() {
                 {saveMessage}
               </p>
             )}
+
           </div>
 
         </section>

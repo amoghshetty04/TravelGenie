@@ -1356,3 +1356,21 @@ body,
     flex-direction: column;
   }
 }
+.download-pdf-btn {
+  min-width: 220px;
+  padding: 14px 25px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-left: 12px;
+}
+
+@media (max-width: 600px) {
+  .download-pdf-btn {
+    margin: 12px 0 0;
+    width: 100%;
+  }
+
+  .save-trip-btn {
+    width: 100%;
+  }
+}

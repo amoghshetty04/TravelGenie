@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import WeatherCard from "../components/WeatherCard";
 
 import {
   MapContainer,
@@ -618,6 +619,16 @@ export default function HiddenGems() {
           </div>
         </div>
       </section>
+
+      {/* Destination Weather */}
+      {hasCoordinates && (
+        <section className="hidden-gems-weather-section">
+          <WeatherCard
+            latitude={latitude}
+            longitude={longitude}
+          />
+        </section>
+      )}
 
       {/* Nearby discoveries */}
       <section className="hidden-gems-content">

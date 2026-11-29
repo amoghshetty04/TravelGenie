@@ -99,6 +99,135 @@ const destinationOffSeasonMonths = {
   chennai: [4, 5, 6],
 };
 
+// Smart Budget Recommendation Engine
+const generateRecommendations = ({
+  destination,
+  duration,
+  travellers,
+  travelStyle,
+  travelMonth,
+  currentCost,
+  destinationFactor,
+}) => {
+  const recommendations = [];
+
+  // Helper function to estimate alternative trip costs
+  const estimateCost = (style, days, month) => {
+    const rates = budgetRates[style];
+
+    const peakMonths =
+      destinationPeakMonths[destination] || [];
+
+    const offSeasonMonths =
+      destinationOffSeasonMonths[destination] || [];
+
+    let season = "normal";
+
+    if (peakMonths.includes(month)) {
+      season = "peak";
+    } else if (offSeasonMonths.includes(month)) {
+      season = "offSeason";
+    }
+
+    const seasonFactor = seasonalFactors[season];
+
+    const dailyCost = Object.values(rates).reduce(
+      (sum, rate) => sum + rate,
+      0
+    );
+
+    return Math.round(
+      dailyCost *
+      days *
+      travellers *
+      destinationFactor *
+      seasonFactor
+    );
+  };
+
+  // 1. Recommend a cheaper travel style
+  const styles = ["Budget", "Standard", "Premium"];
+  const currentStyleIndex = styles.indexOf(travelStyle);
+
+  if (currentStyleIndex > 0) {
+    const cheaperStyle = styles[currentStyleIndex - 1];
+
+    const cheaperCost = estimateCost(
+      cheaperStyle,
+      duration,
+      travelMonth
+    );
+
+    if (cheaperCost < currentCost) {
+      recommendations.push({
+        type: "travelStyle",
+        title: `Switch to ${cheaperStyle} travel`,
+        description:
+          `Choose the ${cheaperStyle} travel style to reduce accommodation and daily expenses.`,
+        estimatedCost: cheaperCost,
+        estimatedSavings: currentCost - cheaperCost,
+      });
+    }
+  }
+
+  // 2. Recommend reducing trip duration
+  if (duration > 1) {
+    const shorterCost = estimateCost(
+      travelStyle,
+      duration - 1,
+      travelMonth
+    );
+
+    recommendations.push({
+      type: "duration",
+      title: "Reduce your trip by one day",
+      description:
+        "A shorter trip can reduce accommodation, food and activity expenses.",
+      estimatedCost: shorterCost,
+      estimatedSavings: currentCost - shorterCost,
+    });
+  }
+
+  // 3. Recommend travelling during off-season
+  const offSeasonMonths =
+    destinationOffSeasonMonths[destination] || [];
+
+  if (
+    !offSeasonMonths.includes(travelMonth) &&
+    offSeasonMonths.length > 0
+  ) {
+    const cheaperMonth = offSeasonMonths[0];
+
+    const offSeasonCost = estimateCost(
+      travelStyle,
+      duration,
+      cheaperMonth
+    );
+
+    if (offSeasonCost < currentCost) {
+      recommendations.push({
+        type: "season",
+        title: "Consider travelling during the off-season",
+        description:
+          `Consider travelling in month ${cheaperMonth} when estimated seasonal costs are lower.`,
+        suggestedMonth: cheaperMonth,
+        estimatedCost: offSeasonCost,
+        estimatedSavings: currentCost - offSeasonCost,
+      });
+    }
+  }
+
+  // Return highest-saving recommendations first
+  return recommendations
+    .filter(
+      (item) => item.estimatedSavings > 0
+    )
+    .sort(
+      (a, b) =>
+        b.estimatedSavings - a.estimatedSavings
+    );
+};
+
 const calculateBudget = (req, res) => {
   try {
     const {
@@ -233,12 +362,26 @@ const calculateBudget = (req, res) => {
     };
 
     // Calculate total estimated cost
-    const totalEstimatedCost = Object.values(expenses).reduce(
+    const totalEstimatedCost = Object.values(
+      expenses
+    ).reduce(
       (sum, amount) => sum + amount,
       0
     );
 
-    const remainingBudget = totalBudget - totalEstimatedCost;
+    const remainingBudget =
+      totalBudget - totalEstimatedCost;
+
+    // Generate smart recommendations
+    const recommendations = generateRecommendations({
+      destination: destinationKey,
+      duration: days,
+      travellers: people,
+      travelStyle,
+      travelMonth: month,
+      currentCost: totalEstimatedCost,
+      destinationFactor,
+    });
 
     return res.status(200).json({
       success: true,
@@ -265,6 +408,9 @@ const calculateBudget = (req, res) => {
         ),
 
         withinBudget: remainingBudget >= 0,
+
+        // Smart recommendations
+        recommendations,
       },
     });
 

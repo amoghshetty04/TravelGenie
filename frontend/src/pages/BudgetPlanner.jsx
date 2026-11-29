@@ -141,6 +141,20 @@ function BudgetPlanner() {
     };
   }
 
+  // Get recommendation icon
+  function getRecommendationIcon(type) {
+    switch (type) {
+      case "travelStyle":
+        return "🏨";
+      case "duration":
+        return "📅";
+      case "season":
+        return "🌤️";
+      default:
+        return "💡";
+    }
+  }
+
   return (
     <div className="budget-page">
 
@@ -484,11 +498,108 @@ function BudgetPlanner() {
                 : "⚠ Your estimated trip exceeds your budget."}
             </div>
 
+            {/* Smart Budget Recommendations */}
+            <div className="recommendations-section">
+
+              <div className="recommendations-heading">
+                <span>💡 SMART TRAVEL ASSISTANT</span>
+                <h3>Personalized Budget Recommendations</h3>
+                <p>
+                  Suggestions to help you save money on your trip.
+                </p>
+              </div>
+
+              {estimate.recommendations &&
+              estimate.recommendations.length > 0 ? (
+
+                <div className="recommendations-list">
+
+                  {estimate.recommendations.map(
+                    (recommendation, index) => (
+                      <div
+                        className="recommendation-card"
+                        key={`${recommendation.type}-${index}`}
+                      >
+
+                        <div className="recommendation-icon">
+                          {getRecommendationIcon(
+                            recommendation.type
+                          )}
+                        </div>
+
+                        <div className="recommendation-content">
+
+                          <h4>
+                            {recommendation.title}
+                          </h4>
+
+                          <p>
+                            {recommendation.description}
+                          </p>
+
+                          {recommendation.suggestedMonth && (
+                            <div className="suggested-month">
+                              Suggested Month:{" "}
+                              <strong>
+                                {months[
+                                  recommendation.suggestedMonth - 1
+                                ]}
+                              </strong>
+                            </div>
+                          )}
+
+                          <div className="recommendation-cost">
+                            <span>
+                              Estimated cost after change
+                            </span>
+
+                            <strong>
+                              {formatCurrency(
+                                recommendation.estimatedCost
+                              )}
+                            </strong>
+                          </div>
+
+                          <div className="recommendation-savings">
+                            <span>Potential Savings</span>
+
+                            <strong>
+                              {formatCurrency(
+                                recommendation.estimatedSavings
+                              )}
+                            </strong>
+                          </div>
+
+                        </div>
+
+                      </div>
+                    )
+                  )}
+
+                </div>
+
+              ) : (
+
+                <div className="no-recommendations">
+                  <span>✓</span>
+                  <h4>You're already making a good choice!</h4>
+                  <p>
+                    No additional cost-saving recommendations
+                    are available for this trip configuration.
+                  </p>
+                </div>
+
+              )}
+
+            </div>
+
             {/* Disclaimer */}
             <p className="budget-disclaimer">
               These are illustrative estimates. Actual prices
               may vary depending on destination, season,
               accommodation and travel choices.
+              Recommendations are based on configured pricing
+              assumptions and are not live market quotations.
             </p>
 
           </section>

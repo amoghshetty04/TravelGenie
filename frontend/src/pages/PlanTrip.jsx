@@ -5,7 +5,10 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { jsPDF } from "jspdf";
 
-// Split the AI response into separate sections
+// =====================================
+// Parse AI itinerary into sections
+// =====================================
+
 function parseItinerary(markdown) {
   const lines = markdown.split("\n");
 
@@ -67,6 +70,100 @@ function parseItinerary(markdown) {
   };
 }
 
+// =====================================
+// Find destination coordinates in MongoDB
+// =====================================
+
+async function getDestinationCoordinates(destinationName) {
+  try {
+    const params = new URLSearchParams({
+      search: destinationName,
+      page: "1",
+      limit: "10",
+    });
+
+    const response = await fetch(
+      `http://localhost:8000/api/destinations?${params}`
+    );
+
+    if (!response.ok) {
+      throw new Error("Unable to search destinations.");
+    }
+
+    const result = await response.json();
+
+    // Handle common API response structures
+    const destinations = Array.isArray(result)
+      ? result
+      : Array.isArray(result.destinations)
+      ? result.destinations
+      : Array.isArray(result.data)
+      ? result.data
+      : Array.isArray(result.data?.destinations)
+      ? result.data.destinations
+      : [];
+
+    const normalizedName = destinationName
+      .trim()
+      .toLowerCase();
+
+    // Prefer an exact match
+    const matchedDestination =
+      destinations.find(
+        (place) =>
+          place.name?.trim().toLowerCase() === normalizedName
+      ) ||
+      destinations.find(
+        (place) =>
+          place.name?.trim().toLowerCase().includes(normalizedName)
+      );
+
+    if (!matchedDestination) {
+      console.log("Destination not found in MongoDB.");
+      return null;
+    }
+
+    // GeoJSON coordinates are [longitude, latitude]
+    const coordinates =
+      matchedDestination.location?.coordinates;
+
+    if (
+      !Array.isArray(coordinates) ||
+      coordinates.length !== 2
+    ) {
+      console.log("Destination coordinates are missing.");
+      return null;
+    }
+
+    const [longitude, latitude] = coordinates;
+
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      latitude < -90 ||
+      latitude > 90 ||
+      longitude < -180 ||
+      longitude > 180
+    ) {
+      console.log("Invalid destination coordinates.");
+      return null;
+    }
+
+    return {
+      latitude,
+      longitude,
+    };
+
+  } catch (error) {
+    console.error("Destination coordinate lookup:", error);
+    return null;
+  }
+}
+
+// =====================================
+// Main PlanTrip component
+// =====================================
+
 function PlanTrip() {
   const navigate = useNavigate();
 
@@ -83,6 +180,7 @@ function PlanTrip() {
   const [itinerary, setItinerary] = useState("");
   const [aiError, setAiError] = useState("");
   const [aiProvider, setAiProvider] = useState("");
+  const [weatherAvailable, setWeatherAvailable] = useState(false);
 
   // Itinerary navigation state
   const [selectedSection, setSelectedSection] = useState("day-1");
@@ -98,7 +196,10 @@ function PlanTrip() {
     ? parseItinerary(itinerary)
     : null;
 
+  // =====================================
   // Handle interest selection
+  // =====================================
+
   const handleInterestChange = (interest) => {
     setInterests((prev) =>
       prev.includes(interest)
@@ -107,7 +208,10 @@ function PlanTrip() {
     );
   };
 
-  // Generate AI itinerary
+  // =====================================
+  // Generate AI itinerary with weather
+  // =====================================
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -131,9 +235,29 @@ function PlanTrip() {
       setItinerary("");
       setAiError("");
       setAiProvider("");
+      setWeatherAvailable(false);
       setSaveMessage("");
       setSelectedSection("day-1");
 
+      // Step 1: Find destination coordinates
+      console.log("Searching destination coordinates...");
+
+      const coordinates = await getDestinationCoordinates(
+        destination.trim()
+      );
+
+      if (coordinates) {
+        console.log(
+          "Destination coordinates found:",
+          coordinates
+        );
+      } else {
+        console.log(
+          "Coordinates unavailable. Weather will be skipped."
+        );
+      }
+
+      // Step 2: Generate itinerary
       const response = await fetch(
         "http://localhost:8000/api/ai/generate-itinerary",
         {
@@ -148,6 +272,10 @@ function PlanTrip() {
             budget,
             interests,
             travelDate: tripDate,
+
+            // Send coordinates to backend
+            latitude: coordinates?.latitude ?? null,
+            longitude: coordinates?.longitude ?? null,
           }),
         }
       );
@@ -160,10 +288,14 @@ function PlanTrip() {
         );
       }
 
+      // Step 3: Display generated itinerary
       const generatedItinerary = result.itinerary || "";
 
       setItinerary(generatedItinerary);
       setAiProvider(result.provider || "AI");
+      setWeatherAvailable(
+        Boolean(result.weatherAvailable)
+      );
 
       const parsed = parseItinerary(generatedItinerary);
 
@@ -172,6 +304,12 @@ function PlanTrip() {
       } else {
         setSelectedSection("full");
       }
+
+      console.log(
+        result.weatherAvailable
+          ? "Weather-aware itinerary generated successfully."
+          : "Itinerary generated without a matching weather forecast."
+      );
 
       // Scroll to generated itinerary
       setTimeout(() => {
@@ -184,14 +322,19 @@ function PlanTrip() {
       console.error("AI itinerary error:", err);
 
       setAiError(
-        err.message || "Unable to generate itinerary. Please try again."
+        err.message ||
+          "Unable to generate itinerary. Please try again."
       );
+
     } finally {
       setIsGenerating(false);
     }
   };
 
+  // =====================================
   // Save generated trip to MongoDB
+  // =====================================
+
   const handleSaveTrip = async () => {
     const token = localStorage.getItem("token");
 
@@ -250,12 +393,16 @@ function PlanTrip() {
       setSaveMessage(
         error.message || "Unable to save trip."
       );
+
     } finally {
       setIsSaving(false);
     }
   };
 
-  // Download complete itinerary as PDF
+  // =====================================
+  // Download itinerary as PDF
+  // =====================================
+
   const handleDownloadPDF = () => {
     if (!itinerary) {
       alert("Please generate an itinerary first!");
@@ -311,6 +458,11 @@ function PlanTrip() {
       addText(`Budget: ${budget.replace(/₹/g, "INR ")}`);
       addText(`Interests: ${interests.join(", ")}`);
       addText(`AI Provider: ${aiProvider || "AI"}`);
+      addText(
+        `Weather Forecast: ${
+          weatherAvailable ? "Available" : "Unavailable"
+        }`
+      );
 
       y += 8;
 
@@ -373,15 +525,20 @@ function PlanTrip() {
     } catch (error) {
       console.error("PDF download error:", error);
       alert("Unable to generate PDF. Please try again.");
+
     } finally {
       setIsDownloading(false);
     }
   };
 
+  // =====================================
   // Navigate between days
-  const currentDayIndex = parsedItinerary?.days.findIndex(
-    (day) => `day-${day.number}` === selectedSection
-  ) ?? -1;
+  // =====================================
+
+  const currentDayIndex =
+    parsedItinerary?.days.findIndex(
+      (day) => `day-${day.number}` === selectedSection
+    ) ?? -1;
 
   const goToPreviousDay = () => {
     if (currentDayIndex > 0) {
@@ -402,7 +559,10 @@ function PlanTrip() {
     }
   };
 
-  // Get the currently selected content
+  // =====================================
+  // Get selected itinerary content
+  // =====================================
+
   const getSelectedContent = () => {
     if (!parsedItinerary) return "";
 
@@ -424,6 +584,10 @@ function PlanTrip() {
 
     return selectedDay?.content.join("\n") || "";
   };
+
+  // =====================================
+  // Render UI
+  // =====================================
 
   return (
     <section className="plan-trip-page">
@@ -593,6 +757,13 @@ function PlanTrip() {
                 </strong>
               </p>
             )}
+
+            {/* WEATHER STATUS */}
+            <p className="weather-status">
+              {weatherAvailable
+                ? "Weather forecast incorporated into your itinerary."
+                : "Weather forecast unavailable for these trip dates."}
+            </p>
           </div>
 
           {/* INTRODUCTION */}

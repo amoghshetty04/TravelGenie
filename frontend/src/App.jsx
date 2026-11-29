@@ -12,6 +12,7 @@ import About from "./pages/About";
 import Signup from "./pages/Signup";
 import Login from "./pages/Login";
 import MyTrips from "./pages/MyTrips";
+import HiddenGems from "./pages/HiddenGems";
 
 import "./App.css";
 
@@ -32,6 +33,12 @@ function App() {
           <Route path="/about" element={<About />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/login" element={<Login />} />
+
+          {/* HIDDEN GEMS ROUTE */}
+          <Route
+            path="/hidden-gems/:destinationId"
+            element={<HiddenGems />}
+          />
 
           {/* PROTECTED ROUTES */}
           <Route element={<ProtectedRoute />}>

@@ -97,7 +97,7 @@ function Explore() {
     setPage(1);
   };
 
-  // Navigate to map page
+  // Navigate to Hidden Gems page
   const handleExploreDestination = (place) => {
     const coordinates = place.location?.coordinates;
 
@@ -112,9 +112,10 @@ function Explore() {
     }
 
     // GeoJSON coordinates: [longitude, latitude]
-    navigate("/map", {
+    navigate(`/hidden-gems/${place._id}`, {
       state: {
         name: place.name,
+        state: place.state,
         longitude: coordinates[0],
         latitude: coordinates[1],
       },
@@ -132,6 +133,7 @@ function Explore() {
 
         <p>
           Find inspiration for your next unforgettable journey.
+          Select a destination to discover its hidden gems.
         </p>
       </div>
 
@@ -207,7 +209,10 @@ function Explore() {
                   alt={place.name}
                   onError={(e) => {
                     e.currentTarget.style.display = "none";
-                    e.currentTarget.nextElementSibling.style.display = "flex";
+
+                    if (e.currentTarget.nextElementSibling) {
+                      e.currentTarget.nextElementSibling.style.display = "flex";
+                    }
                   }}
                 />
 
@@ -245,7 +250,7 @@ function Explore() {
                   className="explore-btn"
                   onClick={() => handleExploreDestination(place)}
                 >
-                  Explore Destination →
+                  Discover Hidden Gems →
                 </button>
 
               </div>

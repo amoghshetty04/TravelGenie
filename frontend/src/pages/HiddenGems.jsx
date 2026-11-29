@@ -15,6 +15,8 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./HiddenGems.css";
 
+const API_URL = "http://localhost:8000";
+
 // Fix Leaflet marker icons
 delete L.Icon.Default.prototype._getIconUrl;
 
@@ -26,8 +28,6 @@ L.Icon.Default.mergeOptions({
   shadowUrl:
     "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
 });
-
-const API_URL = "http://localhost:8000";
 
 // Update map center
 function MapUpdater({ latitude, longitude }) {
@@ -56,7 +56,7 @@ function getCategoryIcon(category = "") {
   return "📍";
 }
 
-// Extract attraction arrays from different API response formats
+// Extract attractions from different API response formats
 function extractAttractions(data) {
   if (Array.isArray(data)) return data;
 
@@ -95,7 +95,7 @@ function cleanHtml(value) {
   return element.textContent || element.innerText || "";
 }
 
-// Get image information from a Wikimedia file
+// Get image information from Wikimedia
 async function getCommonsFileImage(fileTitle) {
   try {
     const title = fileTitle.startsWith("File:")
@@ -143,7 +143,7 @@ async function getCommonsFileImage(fileTitle) {
   return null;
 }
 
-// Search images in a Wikimedia Commons category
+// Search Wikimedia Commons category
 async function searchCommonsCategory(category) {
   if (!category) return null;
 
@@ -223,7 +223,7 @@ async function searchWikidataImage(wikidataId) {
   return null;
 }
 
-// Search Wikimedia Commons using attraction name
+// Search Wikimedia Commons by attraction name
 async function searchCommonsByName(
   placeName,
   destinationName,
@@ -284,7 +284,7 @@ async function searchCommonsByName(
   return null;
 }
 
-// Get the best available image for an attraction
+// Get the best available attraction image
 async function fetchGemImage(gem, destinationName, stateName) {
   const tags = gem.tags || {};
 
@@ -316,7 +316,7 @@ async function fetchGemImage(gem, destinationName, stateName) {
   );
 }
 
-// Normalize coordinates and attraction data
+// Normalize attraction coordinates
 function normalizeGem(gem) {
   const latitude = Number(
     gem.latitude ?? gem.lat ?? gem.center?.lat
@@ -374,7 +374,7 @@ export default function HiddenGems() {
   const [imagesLoading, setImagesLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Fetch hidden gems
+  // Fetch hidden gems from backend
   useEffect(() => {
     if (!hasCoordinates) {
       setError(
@@ -477,6 +477,7 @@ export default function HiddenGems() {
         if (cancelled) return;
 
         const gem = gems[index];
+
         const key = gem.osmId
           ? String(gem.osmId)
           : `${gem.name}-${index}`;
@@ -509,7 +510,7 @@ export default function HiddenGems() {
     };
   }, [gems, destinationName, stateName]);
 
-  // Categories
+  // Category list
   const categories = useMemo(() => {
     const values = [
       ...new Set(gems.map((gem) => gem.category)),
@@ -530,6 +531,7 @@ export default function HiddenGems() {
   // Get attraction image
   function getGemImage(gem) {
     const index = gems.indexOf(gem);
+
     const key = gem.osmId
       ? String(gem.osmId)
       : `${gem.name}-${index}`;
@@ -537,8 +539,46 @@ export default function HiddenGems() {
     return gemImages[key];
   }
 
+  // Get directions from current location
+  function handleGetDirections(gem) {
+    if (!navigator.geolocation) {
+      alert("Geolocation is not supported by your browser.");
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const userLat = position.coords.latitude;
+        const userLon = position.coords.longitude;
+
+        const destinationLat = gem.latitude;
+        const destinationLon = gem.longitude;
+
+        const directionsUrl =
+          `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${userLat},${userLon}%3B${destinationLat},${destinationLon}`;
+
+        window.open(directionsUrl, "_blank", "noopener,noreferrer");
+      },
+      (error) => {
+        if (error.code === error.PERMISSION_DENIED) {
+          alert("Please allow location access to get directions.");
+        } else if (error.code === error.TIMEOUT) {
+          alert("Location request timed out. Please try again.");
+        } else {
+          alert("Unable to retrieve your current location.");
+        }
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0,
+      }
+    );
+  }
+
   return (
     <div className="hidden-gems-page">
+
       {/* Header */}
       <section className="hidden-gems-header">
         <button
@@ -579,8 +619,9 @@ export default function HiddenGems() {
         </div>
       </section>
 
-      {/* Attractions */}
+      {/* Nearby discoveries */}
       <section className="hidden-gems-content">
+
         <div className="hidden-gems-section-heading">
           <div>
             <h2>Nearby Discoveries</h2>
@@ -615,6 +656,7 @@ export default function HiddenGems() {
           </div>
         )}
 
+        {/* Loading */}
         {loading && (
           <div className="gems-message">
             <div className="loading-spinner"></div>
@@ -623,16 +665,19 @@ export default function HiddenGems() {
           </div>
         )}
 
+        {/* Error */}
         {!loading && error && (
           <div className="gems-message error-message">
             <h3>Unable to load hidden gems</h3>
             <p>{error}</p>
+
             <button onClick={() => navigate("/explore")}>
               Back to Explore
             </button>
           </div>
         )}
 
+        {/* Empty state */}
         {!loading && !error && filteredGems.length === 0 && (
           <div className="gems-message">
             <h3>No places found</h3>
@@ -643,6 +688,7 @@ export default function HiddenGems() {
           </div>
         )}
 
+        {/* Attraction cards */}
         {!loading && !error && filteredGems.length > 0 && (
           <div className="hidden-gems-grid">
             {filteredGems.map((gem) => {
@@ -657,6 +703,7 @@ export default function HiddenGems() {
                       : `${gem.name}-${gem.latitude}-${gem.longitude}`
                   }
                 >
+                  {/* Image */}
                   <div className="gem-image-container">
                     {image?.imageUrl ? (
                       <>
@@ -697,6 +744,7 @@ export default function HiddenGems() {
                     )}
                   </div>
 
+                  {/* Details */}
                   <div className="gem-card-content">
                     <span className="gem-category">
                       {getCategoryIcon(gem.category)}{" "}
@@ -720,14 +768,24 @@ export default function HiddenGems() {
                       {gem.longitude.toFixed(5)}
                     </div>
 
-                    <a
-                      className="gem-map-link"
-                      href={`https://www.openstreetmap.org/?mlat=${gem.latitude}&mlon=${gem.longitude}#map=16/${gem.latitude}/${gem.longitude}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      View on OpenStreetMap →
-                    </a>
+                    {/* Map and directions buttons */}
+                    <div className="gem-card-actions">
+                      <a
+                        className="gem-map-link"
+                        href={`https://www.openstreetmap.org/?mlat=${gem.latitude}&mlon=${gem.longitude}#map=16/${gem.latitude}/${gem.longitude}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        View Map
+                      </a>
+
+                      <button
+                        className="gem-directions-button"
+                        onClick={() => handleGetDirections(gem)}
+                      >
+                        Get Directions →
+                      </button>
+                    </div>
                   </div>
                 </article>
               );
@@ -736,9 +794,10 @@ export default function HiddenGems() {
         )}
       </section>
 
-      {/* Map */}
+      {/* Interactive map */}
       {!loading && !error && hasCoordinates && (
         <section className="hidden-gems-map-section">
+
           <div className="hidden-gems-section-heading">
             <div>
               <h2>Explore on Map</h2>
@@ -768,6 +827,7 @@ export default function HiddenGems() {
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
               />
 
+              {/* Main destination */}
               <Marker position={[latitude, longitude]}>
                 <Popup>
                   <strong>{destinationName}</strong>
@@ -776,6 +836,7 @@ export default function HiddenGems() {
                 </Popup>
               </Marker>
 
+              {/* Attraction markers */}
               {filteredGems.map((gem, index) => (
                 <CircleMarker
                   key={
@@ -798,6 +859,14 @@ export default function HiddenGems() {
                     <strong>{gem.name}</strong>
                     <br />
                     {gem.category}
+                    <br />
+                    <a
+                      href={`https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${latitude},${longitude}%3B${gem.latitude},${gem.longitude}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Get directions
+                    </a>
                   </Popup>
                 </CircleMarker>
               ))}
@@ -819,6 +888,7 @@ export default function HiddenGems() {
           travelling.
         </p>
       </section>
+
     </div>
   );
 }

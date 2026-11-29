@@ -422,3 +422,33 @@
     height: 350px !important;
   }
 }
+
+.gem-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.gem-card-actions .gem-map-link {
+  margin-top: 0;
+}
+
+.gem-directions-button {
+  padding: 10px 15px;
+  border: none;
+  border-radius: 8px;
+  background: #15803d;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.gem-directions-button:hover {
+  background: #166534;
+  transform: translateY(-2px);
+}

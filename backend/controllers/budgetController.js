@@ -46,6 +46,36 @@ const destinationCostFactors = {
   chennai: 1.15,
 };
 
+// Illustrative seasonal pricing multipliers
+const seasonalFactors = {
+  peak: 1.20,
+  normal: 1.00,
+  offSeason: 0.90,
+};
+
+// Initial peak tourist months (1 = January, 12 = December)
+const destinationPeakMonths = {
+  coorg: [10, 11, 12, 1],
+  mysuru: [9, 10],
+  bengaluru: [10, 11, 12],
+  hampi: [10, 11, 12, 1],
+
+  munnar: [10, 11, 12, 1],
+  alleppey: [11, 12, 1, 2],
+  wayanad: [10, 11, 12],
+
+  jaipur: [10, 11, 12, 1, 2],
+  udaipur: [10, 11, 12, 1, 2],
+  jaisalmer: [10, 11, 12, 1, 2],
+
+  agra: [10, 11, 12, 1, 2],
+  varanasi: [10, 11, 12, 1, 2],
+
+  ooty: [4, 5, 6],
+  kodaikanal: [4, 5, 6],
+  chennai: [11, 12, 1, 2],
+};
+
 const calculateBudget = (req, res) => {
   try {
     const {
@@ -54,6 +84,7 @@ const calculateBudget = (req, res) => {
       travellers,
       budget,
       travelStyle,
+      travelMonth,
     } = req.body;
 
     // Validate destination
@@ -70,6 +101,7 @@ const calculateBudget = (req, res) => {
     const days = Number(duration);
     const people = Number(travellers);
     const totalBudget = Number(budget);
+    const month = Number(travelMonth);
 
     // Validate trip details
     if (
@@ -85,6 +117,18 @@ const calculateBudget = (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Please provide valid trip details",
+      });
+    }
+
+    // Validate travel month
+    if (
+      !Number.isInteger(month) ||
+      month < 1 ||
+      month > 12
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid travel month",
       });
     }
 
@@ -104,26 +148,56 @@ const calculateBudget = (req, res) => {
     const destinationFactor =
       destinationCostFactors[destinationKey] || 1.0;
 
-    // Calculate destination-specific expenses
+    // Find destination season
+    const peakMonths =
+      destinationPeakMonths[destinationKey] || [];
+
+    const seasonType = peakMonths.includes(month)
+      ? "peak"
+      : "normal";
+
+    const seasonFactor = seasonalFactors[seasonType];
+
+    // Calculate destination and season-specific expenses
     const expenses = {
       accommodation: Math.round(
-        rates.accommodation * days * people * destinationFactor
+        rates.accommodation *
+        days *
+        people *
+        destinationFactor *
+        seasonFactor
       ),
 
       food: Math.round(
-        rates.food * days * people * destinationFactor
+        rates.food *
+        days *
+        people *
+        destinationFactor *
+        seasonFactor
       ),
 
       transport: Math.round(
-        rates.transport * days * people * destinationFactor
+        rates.transport *
+        days *
+        people *
+        destinationFactor *
+        seasonFactor
       ),
 
       activities: Math.round(
-        rates.activities * days * people * destinationFactor
+        rates.activities *
+        days *
+        people *
+        destinationFactor *
+        seasonFactor
       ),
 
       miscellaneous: Math.round(
-        rates.miscellaneous * days * people * destinationFactor
+        rates.miscellaneous *
+        days *
+        people *
+        destinationFactor *
+        seasonFactor
       ),
     };
 
@@ -144,14 +218,21 @@ const calculateBudget = (req, res) => {
         duration: days,
         travellers: people,
         travelStyle,
+
+        travelMonth: month,
+        seasonType,
+        seasonFactor,
         destinationFactor,
+
         budget: totalBudget,
         expenses,
         totalEstimatedCost,
         remainingBudget,
+
         costPerPerson: Math.round(
           totalEstimatedCost / people
         ),
+
         withinBudget: remainingBudget >= 0,
       },
     });

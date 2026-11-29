@@ -9,11 +9,19 @@ function BudgetPlanner() {
     travellers: "2",
     budget: "",
     travelStyle: "Standard",
+    travelMonth: "12",
   });
 
   const [estimate, setEstimate] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const months = [
+    "January", "February", "March",
+    "April", "May", "June",
+    "July", "August", "September",
+    "October", "November", "December",
+  ];
 
   // Handle form inputs
   function handleChange(e) {
@@ -68,6 +76,7 @@ function BudgetPlanner() {
             travellers: Number(formData.travellers),
             budget,
             travelStyle: formData.travelStyle,
+            travelMonth: Number(formData.travelMonth),
           }),
         }
       );
@@ -100,6 +109,7 @@ function BudgetPlanner() {
       travellers: "2",
       budget: "",
       travelStyle: "Standard",
+      travelMonth: "12",
     });
 
     setEstimate(null);
@@ -227,6 +237,26 @@ function BudgetPlanner() {
             </select>
           </div>
 
+          {/* Travel Month */}
+          <div className="budget-field">
+            <label htmlFor="travelMonth">
+              Travel Month
+            </label>
+
+            <select
+              id="travelMonth"
+              name="travelMonth"
+              value={formData.travelMonth}
+              onChange={handleChange}
+            >
+              {months.map((month, index) => (
+                <option key={month} value={index + 1}>
+                  {month}
+                </option>
+              ))}
+            </select>
+          </div>
+
           {/* Error Message */}
           {error && (
             <div className="budget-error">
@@ -266,13 +296,41 @@ function BudgetPlanner() {
               <h3>{estimate.destination}</h3>
 
               <p>
-                Travel Style: <strong>{estimate.travelStyle}</strong>
+                Travel Style:{" "}
+                <strong>{estimate.travelStyle}</strong>
               </p>
 
               <p>
                 Destination Cost Factor:{" "}
                 <strong>
-                  {Number(estimate.destinationFactor ?? 1).toFixed(2)}×
+                  {Number(
+                    estimate.destinationFactor ?? 1
+                  ).toFixed(2)}×
+                </strong>
+              </p>
+
+              <p>
+                Travel Month:{" "}
+                <strong>
+                  {months[(estimate.travelMonth || 1) - 1]}
+                </strong>
+              </p>
+
+              <p>
+                Travel Season:{" "}
+                <strong>
+                  {estimate.seasonType === "peak"
+                    ? "Peak Season"
+                    : estimate.seasonType === "offSeason"
+                    ? "Off Season"
+                    : "Normal Season"}
+                </strong>
+              </p>
+
+              <p>
+                Seasonal Cost Factor:{" "}
+                <strong>
+                  {Number(estimate.seasonFactor ?? 1).toFixed(2)}×
                 </strong>
               </p>
             </div>

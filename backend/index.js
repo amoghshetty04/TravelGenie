@@ -9,7 +9,7 @@ const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const app = express();
 const tripRoutes = require("./routes/tripRoutes");
-
+const budgetRoutes = require("./routes/budgetRoutes");
 // Middleware
 app.use(cors());
 app.use(express.json());
@@ -18,6 +18,7 @@ app.use("/api/trips", tripRoutes);
 app.use("/api/destinations", destinationRoutes);
 app.use("/api/osm", osmRoutes);
 app.use("/api/ai", aiRoutes);
+app.use("/api/budget", budgetRoutes);
 // Health check API
 
 app.get("/api/health", (req, res) => {

@@ -12,7 +12,10 @@ function BudgetPlanner() {
   });
 
   const [estimate, setEstimate] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
+  // Handle form inputs
   function handleChange(e) {
     const { name, value } = e.target;
 
@@ -22,95 +25,119 @@ function BudgetPlanner() {
     }));
   }
 
-  function handleSubmit(e) {
-    e.preventDefault();
-
-    const budget = Number(formData.budget);
-
-    if (!formData.destination.trim() || budget <= 0) {
-      alert("Please enter a destination and valid budget.");
-      return;
-    }
-
-    const duration = Number(formData.duration);
-    const travellers = Number(formData.travellers);
-
-    // Initial sample estimates per person per day
-    const rates = {
-      Budget: {
-        accommodation: 700,
-        food: 400,
-        transport: 300,
-        activities: 200,
-        miscellaneous: 100,
-      },
-      Standard: {
-        accommodation: 1500,
-        food: 700,
-        transport: 500,
-        activities: 400,
-        miscellaneous: 200,
-      },
-      Premium: {
-        accommodation: 3000,
-        food: 1200,
-        transport: 1000,
-        activities: 800,
-        miscellaneous: 500,
-      },
-    };
-
-    const selectedRates = rates[formData.travelStyle];
-
-    const expenses = {
-      accommodation:
-        selectedRates.accommodation * duration * travellers,
-      food: selectedRates.food * duration * travellers,
-      transport: selectedRates.transport * duration * travellers,
-      activities: selectedRates.activities * duration * travellers,
-      miscellaneous:
-        selectedRates.miscellaneous * duration * travellers,
-    };
-
-    const total = Object.values(expenses).reduce(
-      (sum, amount) => sum + amount,
-      0
-    );
-
-    setEstimate({
-      expenses,
-      total,
-      budget,
-      remaining: budget - total,
-      perPerson: total / travellers,
-    });
-  }
-
-  const formatCurrency = (amount) =>
-    new Intl.NumberFormat("en-IN", {
+  // Format Indian currency
+  function formatCurrency(amount) {
+    return new Intl.NumberFormat("en-IN", {
       style: "currency",
       currency: "INR",
       maximumFractionDigits: 0,
     }).format(amount);
+  }
+
+  // Submit budget calculation request
+  async function handleSubmit(e) {
+    e.preventDefault();
+
+    const budget = Number(formData.budget);
+
+    if (!formData.destination.trim()) {
+      setError("Please enter your destination.");
+      return;
+    }
+
+    if (!Number.isFinite(budget) || budget <= 0) {
+      setError("Please enter a valid budget.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setEstimate(null);
+
+    try {
+      const response = await fetch(
+        "http://localhost:8000/api/budget/calculate",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            destination: formData.destination.trim(),
+            duration: Number(formData.duration),
+            travellers: Number(formData.travellers),
+            budget: budget,
+            travelStyle: formData.travelStyle,
+          }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Unable to calculate budget."
+        );
+      }
+
+      setEstimate(result.data);
+    } catch (err) {
+      console.error("Budget API error:", err);
+
+      setError(
+        err.message || "Something went wrong. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Reset planner
+  function handleReset() {
+    setFormData({
+      destination: "",
+      duration: "3",
+      travellers: "2",
+      budget: "",
+      travelStyle: "Standard",
+    });
+
+    setEstimate(null);
+    setError("");
+  }
 
   return (
     <div className="budget-page">
+
+      {/* Page Header */}
       <section className="budget-header">
         <span>SMART TRAVEL PLANNING</span>
+
         <h1>Smart Budget Planner</h1>
+
         <p>
-          Plan your trip expenses and discover how much your
-          journey might cost.
+          Plan your travel expenses and discover how much
+          your journey might cost.
         </p>
       </section>
 
       <div className="budget-container">
-        <form className="budget-form" onSubmit={handleSubmit}>
+
+        {/* Budget Form */}
+        <form
+          className="budget-form"
+          onSubmit={handleSubmit}
+        >
           <h2>Plan Your Budget</h2>
 
+          {/* Destination */}
           <div className="budget-field">
-            <label>Destination</label>
+            <label htmlFor="destination">
+              Destination
+            </label>
+
             <input
+              id="destination"
               type="text"
               name="destination"
               placeholder="Example: Coorg, Mysuru, Munnar"
@@ -120,10 +147,16 @@ function BudgetPlanner() {
             />
           </div>
 
+          {/* Duration and Travellers */}
           <div className="budget-row">
+
             <div className="budget-field">
-              <label>Duration</label>
+              <label htmlFor="duration">
+                Duration
+              </label>
+
               <select
+                id="duration"
                 name="duration"
                 value={formData.duration}
                 onChange={handleChange}
@@ -138,8 +171,12 @@ function BudgetPlanner() {
             </div>
 
             <div className="budget-field">
-              <label>Travellers</label>
+              <label htmlFor="travellers">
+                Travellers
+              </label>
+
               <select
+                id="travellers"
                 name="travellers"
                 value={formData.travellers}
                 onChange={handleChange}
@@ -151,11 +188,17 @@ function BudgetPlanner() {
                 ))}
               </select>
             </div>
+
           </div>
 
+          {/* Total Budget */}
           <div className="budget-field">
-            <label>Total Trip Budget (₹)</label>
+            <label htmlFor="budget">
+              Total Trip Budget (₹)
+            </label>
+
             <input
+              id="budget"
               type="number"
               name="budget"
               min="1"
@@ -166,9 +209,14 @@ function BudgetPlanner() {
             />
           </div>
 
+          {/* Travel Style */}
           <div className="budget-field">
-            <label>Travel Style</label>
+            <label htmlFor="travelStyle">
+              Travel Style
+            </label>
+
             <select
+              id="travelStyle"
               name="travelStyle"
               value={formData.travelStyle}
               onChange={handleChange}
@@ -179,63 +227,177 @@ function BudgetPlanner() {
             </select>
           </div>
 
-          <button className="budget-submit" type="submit">
-            Calculate My Budget →
+          {/* Error Message */}
+          {error && (
+            <div className="budget-error">
+              {error}
+            </div>
+          )}
+
+          {/* Buttons */}
+          <button
+            className="budget-submit"
+            type="submit"
+            disabled={loading}
+          >
+            {loading
+              ? "Calculating..."
+              : "Calculate My Budget →"}
           </button>
+
+          <button
+            className="budget-reset"
+            type="button"
+            onClick={handleReset}
+          >
+            Reset Planner
+          </button>
+
         </form>
 
+        {/* Budget Result */}
         {estimate && (
           <section className="budget-result">
+
             <h2>Your Estimated Expenses</h2>
 
+            {/* Total */}
             <div className="budget-total">
               <span>Estimated Total Cost</span>
-              <strong>{formatCurrency(estimate.total)}</strong>
+
+              <strong>
+                {formatCurrency(estimate.totalEstimatedCost)}
+              </strong>
+
+              <small>
+                {estimate.duration} days · {estimate.travellers} travellers
+              </small>
             </div>
+
+            {/* Expense Breakdown */}
+            <h3 className="expense-heading">
+              Expense Breakdown
+            </h3>
 
             <div className="budget-expenses">
+
               {Object.entries(estimate.expenses).map(
-                ([category, amount]) => (
-                  <div className="expense-item" key={category}>
-                    <span>
-                      {category.charAt(0).toUpperCase() +
-                        category.slice(1)}
-                    </span>
-                    <strong>{formatCurrency(amount)}</strong>
-                  </div>
-                )
+                ([category, amount]) => {
+                  const percentage =
+                    estimate.totalEstimatedCost > 0
+                      ? (amount / estimate.totalEstimatedCost) * 100
+                      : 0;
+
+                  return (
+                    <div
+                      className="expense-item"
+                      key={category}
+                    >
+                      <div className="expense-details">
+                        <span>
+                          {category.charAt(0).toUpperCase() +
+                            category.slice(1)}
+                        </span>
+
+                        <strong>
+                          {formatCurrency(amount)}
+                        </strong>
+                      </div>
+
+                      <div className="expense-progress">
+                        <div
+                          className="expense-progress-fill"
+                          style={{
+                            width: `${percentage}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                }
               )}
+
             </div>
 
+            {/* Budget Summary */}
             <div className="budget-summary">
+
               <div>
                 <span>Your Budget</span>
-                <strong>{formatCurrency(estimate.budget)}</strong>
+
+                <strong>
+                  {formatCurrency(estimate.budget)}
+                </strong>
               </div>
 
               <div>
                 <span>Cost Per Person</span>
-                <strong>{formatCurrency(estimate.perPerson)}</strong>
+
+                <strong>
+                  {formatCurrency(estimate.costPerPerson)}
+                </strong>
               </div>
 
-              <div className={estimate.remaining >= 0 ? "within-budget" : "over-budget"}>
+              <div
+                className={
+                  estimate.withinBudget
+                    ? "within-budget"
+                    : "over-budget"
+                }
+              >
                 <span>
-                  {estimate.remaining >= 0
+                  {estimate.withinBudget
                     ? "Remaining Budget"
                     : "Budget Exceeded"}
                 </span>
+
                 <strong>
-                  {formatCurrency(Math.abs(estimate.remaining))}
+                  {formatCurrency(
+                    Math.abs(estimate.remainingBudget)
+                  )}
                 </strong>
               </div>
+
             </div>
 
+            {/* Budget Status */}
+            <div
+              className={
+                estimate.withinBudget
+                  ? "budget-status success"
+                  : "budget-status warning"
+              }
+            >
+              {estimate.withinBudget
+                ? "✓ Your estimated trip is within your budget!"
+                : "⚠ Your estimated trip exceeds your budget."}
+            </div>
+
+            {/* Disclaimer */}
             <p className="budget-disclaimer">
-              These are initial sample estimates, not live prices.
-              Actual costs depend on destination, season and travel choices.
+              These are illustrative estimates. Actual prices
+              may vary depending on destination, season,
+              accommodation and travel choices.
             </p>
+
           </section>
         )}
+
+        {/* Initial Empty State */}
+        {!estimate && !loading && (
+          <section className="budget-empty">
+            <div className="budget-empty-icon">💰</div>
+
+            <h2>Your Trip Budget Awaits</h2>
+
+            <p>
+              Enter your travel details to calculate your
+              estimated trip expenses.
+            </p>
+
+          </section>
+        )}
+
       </div>
     </div>
   );

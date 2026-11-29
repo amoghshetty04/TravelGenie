@@ -53,6 +53,10 @@ function Navbar() {
           AI Trip Planner
         </NavLink>
 
+        <NavLink to="/budget-planner">
+          Budget Planner
+        </NavLink>
+
         <NavLink to="/map">
           Nearby Attractions
         </NavLink>

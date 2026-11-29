@@ -13,7 +13,7 @@ import Signup from "./pages/Signup";
 import Login from "./pages/Login";
 import MyTrips from "./pages/MyTrips";
 import HiddenGems from "./pages/HiddenGems";
-
+import BudgetPlanner from "./pages/BudgetPlanner";
 import "./App.css";
 
 function App() {
@@ -33,7 +33,7 @@ function App() {
           <Route path="/about" element={<About />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/login" element={<Login />} />
-
+          <Route path="/budget-planner" element={<BudgetPlanner />} />
           {/* HIDDEN GEMS ROUTE */}
           <Route
             path="/hidden-gems/:destinationId"

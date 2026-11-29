@@ -116,6 +116,31 @@ function BudgetPlanner() {
     setError("");
   }
 
+  // Get season information
+  function getSeasonDetails(seasonType) {
+    if (seasonType === "peak") {
+      return {
+        title: "Peak Season",
+        message:
+          "Popular travel period. Expect higher estimated expenses.",
+      };
+    }
+
+    if (seasonType === "offSeason") {
+      return {
+        title: "Off Season",
+        message:
+          "A quieter travel period with potentially lower estimated expenses.",
+      };
+    }
+
+    return {
+      title: "Normal Season",
+      message:
+        "Standard travel period with regular estimated expenses.",
+    };
+  }
+
   return (
     <div className="budget-page">
 
@@ -293,6 +318,7 @@ function BudgetPlanner() {
 
             {/* Destination Information */}
             <div className="budget-destination-info">
+
               <h3>{estimate.destination}</h3>
 
               <p>
@@ -316,23 +342,34 @@ function BudgetPlanner() {
                 </strong>
               </p>
 
-              <p>
-                Travel Season:{" "}
-                <strong>
-                  {estimate.seasonType === "peak"
-                    ? "Peak Season"
-                    : estimate.seasonType === "offSeason"
-                    ? "Off Season"
-                    : "Normal Season"}
-                </strong>
-              </p>
+              {/* Seasonal Information */}
+              <div
+                className={`season-info ${
+                  estimate.seasonType || "normal"
+                }`}
+              >
+                <span>Travel Season</span>
 
-              <p>
-                Seasonal Cost Factor:{" "}
                 <strong>
-                  {Number(estimate.seasonFactor ?? 1).toFixed(2)}×
+                  {getSeasonDetails(
+                    estimate.seasonType
+                  ).title}
                 </strong>
-              </p>
+
+                <p>
+                  {getSeasonDetails(
+                    estimate.seasonType
+                  ).message}
+                </p>
+
+                <small>
+                  Seasonal Cost Factor:{" "}
+                  {Number(
+                    estimate.seasonFactor ?? 1
+                  ).toFixed(2)}×
+                </small>
+              </div>
+
             </div>
 
             {/* Total */}

@@ -23,7 +23,7 @@ const budgetRates = {
   },
 };
 
-// Initial illustrative destination cost multipliers
+// Destination cost multipliers
 const destinationCostFactors = {
   coorg: 1.10,
   mysuru: 0.95,
@@ -46,14 +46,14 @@ const destinationCostFactors = {
   chennai: 1.15,
 };
 
-// Illustrative seasonal pricing multipliers
+// Seasonal pricing multipliers
 const seasonalFactors = {
   peak: 1.20,
   normal: 1.00,
   offSeason: 0.90,
 };
 
-// Initial peak tourist months (1 = January, 12 = December)
+// Peak tourist months
 const destinationPeakMonths = {
   coorg: [10, 11, 12, 1],
   mysuru: [9, 10],
@@ -74,6 +74,29 @@ const destinationPeakMonths = {
   ooty: [4, 5, 6],
   kodaikanal: [4, 5, 6],
   chennai: [11, 12, 1, 2],
+};
+
+// Off-season months
+const destinationOffSeasonMonths = {
+  coorg: [6, 7, 8],
+  mysuru: [6, 7, 8],
+  bengaluru: [4, 5],
+  hampi: [4, 5, 6],
+
+  munnar: [6, 7, 8],
+  alleppey: [6, 7, 8],
+  wayanad: [6, 7, 8],
+
+  jaipur: [4, 5, 6],
+  udaipur: [4, 5, 6],
+  jaisalmer: [4, 5, 6, 7],
+
+  agra: [4, 5, 6],
+  varanasi: [4, 5, 6],
+
+  ooty: [7, 8, 9],
+  kodaikanal: [7, 8, 9],
+  chennai: [4, 5, 6],
 };
 
 const calculateBudget = (req, res) => {
@@ -142,23 +165,31 @@ const calculateBudget = (req, res) => {
 
     const rates = budgetRates[travelStyle];
 
-    // Find destination cost factor
+    // Destination cost factor
     const destinationKey = destination.trim().toLowerCase();
 
     const destinationFactor =
       destinationCostFactors[destinationKey] || 1.0;
 
-    // Find destination season
+    // Find seasonal months for destination
     const peakMonths =
       destinationPeakMonths[destinationKey] || [];
 
-    const seasonType = peakMonths.includes(month)
-      ? "peak"
-      : "normal";
+    const offSeasonMonths =
+      destinationOffSeasonMonths[destinationKey] || [];
+
+    // Determine season
+    let seasonType = "normal";
+
+    if (peakMonths.includes(month)) {
+      seasonType = "peak";
+    } else if (offSeasonMonths.includes(month)) {
+      seasonType = "offSeason";
+    }
 
     const seasonFactor = seasonalFactors[seasonType];
 
-    // Calculate destination and season-specific expenses
+    // Calculate expenses
     const expenses = {
       accommodation: Math.round(
         rates.accommodation *

@@ -317,3 +317,46 @@
   font-size: 14px;
   color: #475569;
 }
+
+/* Seasonal information */
+.season-info {
+  margin-top: 15px;
+  padding: 15px;
+  border-radius: 10px;
+}
+
+.season-info span {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.season-info strong {
+  display: inline-block;
+  font-size: 17px;
+  margin-bottom: 6px;
+}
+
+.season-info p {
+  font-size: 13px;
+  margin: 5px 0;
+}
+
+.season-info small {
+  font-size: 12px;
+}
+
+.season-info.peak {
+  background: #fff1f0;
+  color: #b42318;
+}
+
+.season-info.normal {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.season-info.offSeason {
+  background: #ecfdf3;
+  color: #15803d;
+}

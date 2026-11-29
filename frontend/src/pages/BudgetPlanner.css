@@ -301,3 +301,19 @@
   color: #64748b;
   font-size: 12px;
 }
+.budget-destination-info {
+  margin-bottom: 18px;
+  padding: 15px;
+  border-radius: 10px;
+  background: #f1f5f9;
+}
+
+.budget-destination-info h3 {
+  margin-bottom: 8px;
+}
+
+.budget-destination-info p {
+  margin: 5px 0;
+  font-size: 14px;
+  color: #475569;
+}

@@ -66,7 +66,7 @@ function BudgetPlanner() {
             destination: formData.destination.trim(),
             duration: Number(formData.duration),
             travellers: Number(formData.travellers),
-            budget: budget,
+            budget,
             travelStyle: formData.travelStyle,
           }),
         }
@@ -261,6 +261,22 @@ function BudgetPlanner() {
 
             <h2>Your Estimated Expenses</h2>
 
+            {/* Destination Information */}
+            <div className="budget-destination-info">
+              <h3>{estimate.destination}</h3>
+
+              <p>
+                Travel Style: <strong>{estimate.travelStyle}</strong>
+              </p>
+
+              <p>
+                Destination Cost Factor:{" "}
+                <strong>
+                  {Number(estimate.destinationFactor ?? 1).toFixed(2)}×
+                </strong>
+              </p>
+            </div>
+
             {/* Total */}
             <div className="budget-total">
               <span>Estimated Total Cost</span>
@@ -323,7 +339,7 @@ function BudgetPlanner() {
             <div className="budget-summary">
 
               <div>
-                <span>Your Budget</span>
+                <span>Your Total Budget</span>
 
                 <strong>
                   {formatCurrency(estimate.budget)}
@@ -394,7 +410,6 @@ function BudgetPlanner() {
               Enter your travel details to calculate your
               estimated trip expenses.
             </p>
-
           </section>
         )}
 

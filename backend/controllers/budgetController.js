@@ -23,6 +23,29 @@ const budgetRates = {
   },
 };
 
+// Initial illustrative destination cost multipliers
+const destinationCostFactors = {
+  coorg: 1.10,
+  mysuru: 0.95,
+  bengaluru: 1.20,
+  hampi: 0.90,
+
+  munnar: 1.15,
+  alleppey: 1.10,
+  wayanad: 1.00,
+
+  jaipur: 1.10,
+  udaipur: 1.25,
+  jaisalmer: 1.20,
+
+  agra: 1.00,
+  varanasi: 0.90,
+
+  ooty: 1.15,
+  kodaikanal: 1.10,
+  chennai: 1.15,
+};
+
 const calculateBudget = (req, res) => {
   try {
     const {
@@ -33,8 +56,11 @@ const calculateBudget = (req, res) => {
       travelStyle,
     } = req.body;
 
-    // Validate input
-    if (!destination || !destination.trim()) {
+    // Validate destination
+    if (
+      typeof destination !== "string" ||
+      !destination.trim()
+    ) {
       return res.status(400).json({
         success: false,
         message: "Destination is required",
@@ -45,6 +71,7 @@ const calculateBudget = (req, res) => {
     const people = Number(travellers);
     const totalBudget = Number(budget);
 
+    // Validate trip details
     if (
       !Number.isInteger(days) ||
       days < 1 ||
@@ -61,6 +88,7 @@ const calculateBudget = (req, res) => {
       });
     }
 
+    // Validate travel style
     if (!budgetRates[travelStyle]) {
       return res.status(400).json({
         success: false,
@@ -70,15 +98,36 @@ const calculateBudget = (req, res) => {
 
     const rates = budgetRates[travelStyle];
 
-    // Calculate category-wise expenses
+    // Find destination cost factor
+    const destinationKey = destination.trim().toLowerCase();
+
+    const destinationFactor =
+      destinationCostFactors[destinationKey] || 1.0;
+
+    // Calculate destination-specific expenses
     const expenses = {
-      accommodation: rates.accommodation * days * people,
-      food: rates.food * days * people,
-      transport: rates.transport * days * people,
-      activities: rates.activities * days * people,
-      miscellaneous: rates.miscellaneous * days * people,
+      accommodation: Math.round(
+        rates.accommodation * days * people * destinationFactor
+      ),
+
+      food: Math.round(
+        rates.food * days * people * destinationFactor
+      ),
+
+      transport: Math.round(
+        rates.transport * days * people * destinationFactor
+      ),
+
+      activities: Math.round(
+        rates.activities * days * people * destinationFactor
+      ),
+
+      miscellaneous: Math.round(
+        rates.miscellaneous * days * people * destinationFactor
+      ),
     };
 
+    // Calculate total estimated cost
     const totalEstimatedCost = Object.values(expenses).reduce(
       (sum, amount) => sum + amount,
       0
@@ -89,19 +138,24 @@ const calculateBudget = (req, res) => {
     return res.status(200).json({
       success: true,
       message: "Budget calculated successfully",
+
       data: {
         destination: destination.trim(),
         duration: days,
         travellers: people,
         travelStyle,
+        destinationFactor,
         budget: totalBudget,
         expenses,
         totalEstimatedCost,
         remainingBudget,
-        costPerPerson: totalEstimatedCost / people,
+        costPerPerson: Math.round(
+          totalEstimatedCost / people
+        ),
         withinBudget: remainingBudget >= 0,
       },
     });
+
   } catch (error) {
     console.error("Budget calculation error:", error);
 

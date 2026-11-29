@@ -14,12 +14,15 @@ import Login from "./pages/Login";
 import MyTrips from "./pages/MyTrips";
 import HiddenGems from "./pages/HiddenGems";
 import BudgetPlanner from "./pages/BudgetPlanner";
+import TravelAssistant from "./pages/TravelAssistant";
+
 import "./App.css";
 
 function App() {
   return (
     <div className="app">
 
+      {/* NAVBAR */}
       <Navbar />
 
       <main>
@@ -27,13 +30,48 @@ function App() {
 
           {/* PUBLIC ROUTES */}
           <Route path="/" element={<Home />} />
-          <Route path="/explore" element={<Explore />} />
-          <Route path="/plan-trip" element={<PlanTrip />} />
-          <Route path="/map" element={<Map />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/budget-planner" element={<BudgetPlanner />} />
+
+          <Route
+            path="/explore"
+            element={<Explore />}
+          />
+
+          <Route
+            path="/plan-trip"
+            element={<PlanTrip />}
+          />
+
+          <Route
+            path="/map"
+            element={<Map />}
+          />
+
+          <Route
+            path="/about"
+            element={<About />}
+          />
+
+          <Route
+            path="/signup"
+            element={<Signup />}
+          />
+
+          <Route
+            path="/login"
+            element={<Login />}
+          />
+
+          <Route
+            path="/budget-planner"
+            element={<BudgetPlanner />}
+          />
+
+          {/* AI TRAVEL ASSISTANT */}
+          <Route
+            path="/travel-assistant"
+            element={<TravelAssistant />}
+          />
+
           {/* HIDDEN GEMS ROUTE */}
           <Route
             path="/hidden-gems/:destinationId"

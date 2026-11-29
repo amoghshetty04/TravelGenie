@@ -11,6 +11,7 @@ const app = express();
 const tripRoutes = require("./routes/tripRoutes");
 const budgetRoutes = require("./routes/budgetRoutes");
 const travelAssistantRoutes = require("./routes/travelAssistantRoutes");
+const weatherRoutes = require("./routes/weatherRoutes");
 // Middleware
 app.use(cors());
 app.use(express.json());
@@ -21,6 +22,7 @@ app.use("/api/osm", osmRoutes);
 app.use("/api/ai", aiRoutes);
 app.use("/api/budget", budgetRoutes);
 app.use("/api/assistant", travelAssistantRoutes);
+app.use("/api/weather", weatherRoutes);
 // Health check API
 
 app.get("/api/health", (req, res) => {

@@ -242,3 +242,16 @@
     overflow-x: auto;
   }
 }
+.profile-link {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 8px;
+  font-family: inherit;
+  transition: color 0.2s ease;
+}
+
+.profile-link:hover {
+  color: #0e382c;
+  text-decoration: underline;
+}

@@ -41,6 +41,7 @@ function Navbar() {
 
       {/* NAVIGATION LINKS */}
       <div className="nav-links">
+
         <NavLink to="/" end>
           Home
         </NavLink>
@@ -81,15 +82,22 @@ function Navbar() {
             </NavLink>
           </>
         )}
+
       </div>
 
       {/* AUTHENTICATION ACTIONS */}
       <div className="nav-actions">
+
         {user ? (
           <>
-            <span className="welcome-user">
-              Hi, {user.name}
-            </span>
+            {/* CLICK NAME TO OPEN PROFILE */}
+            <button
+              className="welcome-user profile-link"
+              onClick={() => navigate("/profile")}
+              title="View My Profile"
+            >
+              👤 Hi, {user.name}
+            </button>
 
             <button
               className="signup-btn"
@@ -115,6 +123,7 @@ function Navbar() {
             </button>
           </>
         )}
+
       </div>
 
     </nav>

@@ -24,6 +24,9 @@ function Explore() {
   const [favorites, setFavorites] = useState(new Set());
   const [favoriteLoading, setFavoriteLoading] = useState(new Set());
 
+  // Destination ratings
+  const [destinationRatings, setDestinationRatings] = useState({});
+
   const limit = 8;
 
   // =====================================
@@ -120,6 +123,61 @@ function Explore() {
 
     fetchFavorites();
   }, []);
+
+  // =====================================
+  // Fetch ratings for displayed destinations
+  // =====================================
+
+  useEffect(() => {
+    if (destinations.length === 0) {
+      setDestinationRatings({});
+      return;
+    }
+
+    const fetchDestinationRatings = async () => {
+      const ratings = await Promise.all(
+        destinations.map(async (place) => {
+          try {
+            const response = await fetch(
+              `http://localhost:8000/api/reviews/destination/${place._id}`
+            );
+
+            if (!response.ok) {
+              throw new Error("Failed to fetch destination reviews");
+            }
+
+            const result = await response.json();
+
+            return [
+              place._id,
+              {
+                averageRating: Number(result.averageRating) || 0,
+                totalReviews: Number(result.totalReviews) || 0,
+              },
+            ];
+
+          } catch (err) {
+            console.error(
+              `Error fetching reviews for ${place.name}:`,
+              err
+            );
+
+            return [
+              place._id,
+              {
+                averageRating: 0,
+                totalReviews: 0,
+              },
+            ];
+          }
+        })
+      );
+
+      setDestinationRatings(Object.fromEntries(ratings));
+    };
+
+    fetchDestinationRatings();
+  }, [destinations]);
 
   // =====================================
   // Add or remove favorite
@@ -346,6 +404,7 @@ function Explore() {
           destinations.map((place) => {
             const isFavorite = favorites.has(place._id);
             const isUpdating = favoriteLoading.has(place._id);
+            const rating = destinationRatings[place._id];
 
             return (
               <article
@@ -417,6 +476,25 @@ function Explore() {
                   </div>
 
                   <h3>{place.name}</h3>
+
+                  {/* DESTINATION RATING */}
+                  <div className="destination-rating">
+                    {rating?.totalReviews > 0 ? (
+                      <>
+                        <span className="rating-stars">★</span>
+                        <strong>
+                          {rating.averageRating.toFixed(1)}
+                        </strong>
+                        <span>
+                          ({rating.totalReviews} reviews)
+                        </span>
+                      </>
+                    ) : (
+                      <span className="no-rating">
+                        No reviews yet
+                      </span>
+                    )}
+                  </div>
 
                   <p className="destination-description">
                     {place.description ||

@@ -1374,3 +1374,134 @@ body,
     width: 100%;
   }
 }
+
+/* =====================================
+   OFFICIAL BUDGET BREAKDOWN
+===================================== */
+
+.official-budget-card {
+  margin: 28px 0;
+  padding: 25px;
+  background: #ffffff;
+  border: 1px solid #dce5e0;
+  border-radius: 16px;
+  color: #24332b;
+}
+
+.official-budget-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.official-budget-header h3 {
+  margin: 5px 0;
+}
+
+.official-budget-header p {
+  margin: 5px 0;
+  color: #718078;
+}
+
+.budget-status {
+  padding: 8px 13px;
+  border-radius: 20px;
+  background: #e5f5eb;
+  color: #207343;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.budget-total-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 25px;
+}
+
+.budget-total-item {
+  padding: 17px;
+  border-radius: 12px;
+  background: #f4f8f5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.budget-total-item span {
+  color: #718078;
+  font-size: 13px;
+}
+
+.budget-total-item strong {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.official-budget-card h4 {
+  margin: 22px 0 12px;
+}
+
+.budget-category-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.budget-category-row,
+.daily-budget-heading,
+.daily-budget-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.budget-category-row {
+  padding: 10px 0;
+  border-bottom: 1px solid #e9eeeb;
+}
+
+.daily-budget-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.daily-budget-card {
+  padding: 15px;
+  border: 1px solid #e1e9e4;
+  border-radius: 12px;
+}
+
+.daily-budget-heading {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e1e9e4;
+}
+
+.daily-budget-row {
+  padding: 5px 0;
+  font-size: 13px;
+}
+
+.budget-disclaimer {
+  margin-top: 20px;
+  color: #718078;
+  font-size: 12px;
+}
+
+/* Mobile responsive layout */
+
+@media (max-width: 650px) {
+  .budget-total-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .daily-budget-list {
+    grid-template-columns: 1fr;
+  }
+}

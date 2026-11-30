@@ -92,7 +92,6 @@ async function getDestinationCoordinates(destinationName) {
 
     const result = await response.json();
 
-    // Handle common API response structures
     const destinations = Array.isArray(result)
       ? result
       : Array.isArray(result.destinations)
@@ -107,7 +106,6 @@ async function getDestinationCoordinates(destinationName) {
       .trim()
       .toLowerCase();
 
-    // Prefer an exact match
     const matchedDestination =
       destinations.find(
         (place) =>
@@ -123,7 +121,6 @@ async function getDestinationCoordinates(destinationName) {
       return null;
     }
 
-    // GeoJSON coordinates are [longitude, latitude]
     const coordinates =
       matchedDestination.location?.coordinates;
 
@@ -182,6 +179,9 @@ function PlanTrip() {
   const [aiProvider, setAiProvider] = useState("");
   const [weatherAvailable, setWeatherAvailable] = useState(false);
 
+  // Official backend budget state
+  const [budgetPlan, setBudgetPlan] = useState(null);
+
   // Itinerary navigation state
   const [selectedSection, setSelectedSection] = useState("day-1");
 
@@ -192,9 +192,6 @@ function PlanTrip() {
   // PDF state
   const [isDownloading, setIsDownloading] = useState(false);
 
-  const parsedItinerary = itinerary
-    ? parseItinerary(itinerary)
-    : null;
 
   // =====================================
   // Handle interest selection
@@ -236,6 +233,7 @@ function PlanTrip() {
       setAiError("");
       setAiProvider("");
       setWeatherAvailable(false);
+      setBudgetPlan(null);
       setSaveMessage("");
       setSelectedSection("day-1");
 
@@ -272,8 +270,6 @@ function PlanTrip() {
             budget,
             interests,
             travelDate: tripDate,
-
-            // Send coordinates to backend
             latitude: coordinates?.latitude ?? null,
             longitude: coordinates?.longitude ?? null,
           }),
@@ -288,14 +284,13 @@ function PlanTrip() {
         );
       }
 
-      // Step 3: Display generated itinerary
+      // Step 3: Display generated itinerary and official budget
       const generatedItinerary = result.itinerary || "";
 
       setItinerary(generatedItinerary);
       setAiProvider(result.provider || "AI");
-      setWeatherAvailable(
-        Boolean(result.weatherAvailable)
-      );
+      setWeatherAvailable(Boolean(result.weatherAvailable));
+      setBudgetPlan(result.budgetPlan || null);
 
       const parsed = parseItinerary(generatedItinerary);
 
@@ -310,6 +305,13 @@ function PlanTrip() {
           ? "Weather-aware itinerary generated successfully."
           : "Itinerary generated without a matching weather forecast."
       );
+
+      if (result.budgetPlan) {
+        console.log(
+          "Official budget plan received:",
+          result.budgetPlan
+        );
+      }
 
       // Scroll to generated itinerary
       setTimeout(() => {
@@ -458,11 +460,53 @@ function PlanTrip() {
       addText(`Budget: ${budget.replace(/₹/g, "INR ")}`);
       addText(`Interests: ${interests.join(", ")}`);
       addText(`AI Provider: ${aiProvider || "AI"}`);
+
       addText(
         `Weather Forecast: ${
           weatherAvailable ? "Available" : "Unavailable"
         }`
       );
+
+      // Official backend budget breakdown
+      if (budgetPlan) {
+        y += 8;
+
+        addText("OFFICIAL ESTIMATED BUDGET", 15, true);
+
+        addText(
+          `Estimated Total: INR ${budgetPlan.estimatedTotal.toLocaleString("en-IN")}`,
+          12,
+          true
+        );
+
+        addText(
+          `Per Traveller: INR ${budgetPlan.estimatedPerTraveller.toLocaleString("en-IN")}`
+        );
+
+        addText(`Selected Range: ${budgetPlan.selectedRange}`);
+
+        addText("Category-wise Expenses:", 11, true);
+
+        Object.entries(budgetPlan.categoryCosts).forEach(
+          ([category, amount]) => {
+            addText(
+              `${category}: INR ${amount.toLocaleString("en-IN")}`
+            );
+          }
+        );
+
+        addText("Daily Budget:", 11, true);
+
+        budgetPlan.dailyCosts.forEach((day) => {
+          addText(
+            `Day ${day.day}: INR ${day.total.toLocaleString("en-IN")}`
+          );
+        });
+
+        addText(
+          "Note: These are illustrative estimates. Actual expenses may vary."
+        );
+      }
 
       y += 8;
 
@@ -534,6 +578,10 @@ function PlanTrip() {
   // =====================================
   // Navigate between days
   // =====================================
+
+  const parsedItinerary = itinerary
+    ? parseItinerary(itinerary)
+    : null;
 
   const currentDayIndex =
     parsedItinerary?.days.findIndex(
@@ -765,6 +813,123 @@ function PlanTrip() {
                 : "Weather forecast unavailable for these trip dates."}
             </p>
           </div>
+
+          {/* OFFICIAL BACKEND BUDGET BREAKDOWN */}
+          {budgetPlan && (
+            <div className="official-budget-card">
+
+              <div className="official-budget-header">
+                <div>
+                  <p className="eyebrow">SMART BUDGET PLANNER</p>
+                  <h3>Your Estimated Trip Budget</h3>
+                  <p>{budgetPlan.note}</p>
+                </div>
+
+                <span className="budget-status">
+                  {budgetPlan.withinSelectedRange
+                    ? "Within Budget"
+                    : "Check Budget"}
+                </span>
+              </div>
+
+              <div className="budget-total-grid">
+
+                <div className="budget-total-item">
+                  <span>Estimated Total</span>
+                  <strong>
+                    ₹{budgetPlan.estimatedTotal.toLocaleString("en-IN")}
+                  </strong>
+                </div>
+
+                <div className="budget-total-item">
+                  <span>Per Traveller</span>
+                  <strong>
+                    ₹{budgetPlan.estimatedPerTraveller.toLocaleString("en-IN")}
+                  </strong>
+                </div>
+
+                <div className="budget-total-item">
+                  <span>Selected Range</span>
+                  <strong>{budgetPlan.selectedRange}</strong>
+                </div>
+
+                <div className="budget-total-item">
+                  <span>Remaining Budget</span>
+                  <strong>
+                    {budgetPlan.remainingFromMaximum === null
+                      ? "No upper limit"
+                      : `₹${budgetPlan.remainingFromMaximum.toLocaleString("en-IN")}`}
+                  </strong>
+                </div>
+
+              </div>
+
+              <h4>Category-wise Expenses</h4>
+
+              <div className="budget-category-list">
+                {Object.entries(budgetPlan.categoryCosts).map(
+                  ([category, amount]) => (
+                    <div
+                      className="budget-category-row"
+                      key={category}
+                    >
+                      <span>
+                        {category.charAt(0).toUpperCase() +
+                          category.slice(1)}
+                      </span>
+
+                      <strong>
+                        ₹{amount.toLocaleString("en-IN")}
+                      </strong>
+                    </div>
+                  )
+                )}
+              </div>
+
+              <h4>Daily Budget Breakdown</h4>
+
+              <div className="daily-budget-list">
+                {budgetPlan.dailyCosts.map((day) => (
+                  <div className="daily-budget-card" key={day.day}>
+
+                    <div className="daily-budget-heading">
+                      <strong>Day {day.day}</strong>
+
+                      <strong>
+                        ₹{day.total.toLocaleString("en-IN")}
+                      </strong>
+                    </div>
+
+                    {Object.entries(day)
+                      .filter(
+                        ([key]) => key !== "day" && key !== "total"
+                      )
+                      .map(([category, amount]) => (
+                        <div
+                          className="daily-budget-row"
+                          key={category}
+                        >
+                          <span>
+                            {category.charAt(0).toUpperCase() +
+                              category.slice(1)}
+                          </span>
+
+                          <span>
+                            ₹{amount.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                ))}
+              </div>
+
+              <p className="budget-disclaimer">
+                These are illustrative estimates, not confirmed market
+                prices. Actual expenses may vary.
+              </p>
+
+            </div>
+          )}
 
           {/* INTRODUCTION */}
           {parsedItinerary.intro && (

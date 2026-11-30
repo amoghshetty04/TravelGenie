@@ -375,6 +375,29 @@ export default function HiddenGems() {
   const [imagesLoading, setImagesLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // Reviews and ratings for the main destination
+  const [reviews, setReviews] = useState([]);
+  const [averageRating, setAverageRating] = useState(0);
+  const [totalReviews, setTotalReviews] = useState(0);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewLoading, setReviewLoading] = useState(true);
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [editingReviewId, setEditingReviewId] = useState(null);
+  const [reviewMessage, setReviewMessage] = useState("");
+  const [reviewError, setReviewError] = useState("");
+
+  const token = localStorage.getItem("token");
+  const storedUser = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("user") || "null");
+    } catch {
+      return null;
+    }
+  })();
+
+  const currentUserId = storedUser?.id || storedUser?._id || null;
+
   // Fetch hidden gems from backend
   useEffect(() => {
     if (!hasCoordinates) {
@@ -575,6 +598,199 @@ export default function HiddenGems() {
         maximumAge: 0,
       }
     );
+  }
+
+  // Fetch reviews for this destination
+  useEffect(() => {
+    if (!destinationId) {
+      setReviewLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function fetchReviews() {
+      setReviewLoading(true);
+      setReviewError("");
+
+      try {
+        const response = await fetch(
+          `${API_URL}/api/reviews/destination/${destinationId}`,
+          { signal: controller.signal }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.message || "Unable to load reviews.");
+        }
+
+        setReviews(Array.isArray(result.data) ? result.data : []);
+        setAverageRating(Number(result.averageRating) || 0);
+        setTotalReviews(Number(result.totalReviews) || 0);
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          console.error("Reviews fetch error:", err);
+          setReviewError(err.message || "Unable to load reviews.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setReviewLoading(false);
+        }
+      }
+    }
+
+    fetchReviews();
+
+    return () => controller.abort();
+  }, [destinationId]);
+
+  // Find the logged-in user's review, if one exists
+  const myReview = currentUserId
+    ? reviews.find((review) => {
+        const reviewUserId =
+          typeof review.user === "object"
+            ? review.user?._id
+            : review.user;
+
+        return String(reviewUserId) === String(currentUserId);
+      })
+    : null;
+
+  // Submit a new review or update the existing one
+  async function handleReviewSubmit(event) {
+    event.preventDefault();
+    setReviewMessage("");
+    setReviewError("");
+
+    if (!token) {
+      navigate("/login", {
+        state: { message: "Please log in to write a review." },
+      });
+      return;
+    }
+
+    if (!Number.isInteger(Number(reviewRating)) || reviewRating < 1 || reviewRating > 5) {
+      setReviewError("Please select a rating between 1 and 5.");
+      return;
+    }
+
+    if (reviewComment.trim().length < 5) {
+      setReviewError("Your review must contain at least 5 characters.");
+      return;
+    }
+
+    try {
+      setReviewSubmitting(true);
+
+      const isEditing = Boolean(editingReviewId);
+      const url = isEditing
+        ? `${API_URL}/api/reviews/${editingReviewId}`
+        : `${API_URL}/api/reviews`;
+
+      const response = await fetch(url, {
+        method: isEditing ? "PUT" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(
+          isEditing
+            ? { rating: Number(reviewRating), comment: reviewComment.trim() }
+            : {
+                destinationId,
+                rating: Number(reviewRating),
+                comment: reviewComment.trim(),
+              }
+        ),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Unable to submit review.");
+      }
+
+      setReviewMessage(result.message || "Review saved successfully.");
+      setReviewComment("");
+      setReviewRating(5);
+      setEditingReviewId(null);
+
+      // Refresh review list and average rating
+      const refreshResponse = await fetch(
+        `${API_URL}/api/reviews/destination/${destinationId}`
+      );
+      const refreshed = await refreshResponse.json();
+
+      if (refreshResponse.ok) {
+        setReviews(Array.isArray(refreshed.data) ? refreshed.data : []);
+        setAverageRating(Number(refreshed.averageRating) || 0);
+        setTotalReviews(Number(refreshed.totalReviews) || 0);
+      }
+    } catch (err) {
+      setReviewError(err.message);
+    } finally {
+      setReviewSubmitting(false);
+    }
+  }
+
+  // Load an existing review into the form for editing
+  function handleEditReview(review) {
+    setEditingReviewId(review._id);
+    setReviewRating(review.rating);
+    setReviewComment(review.comment);
+    setReviewMessage("");
+    setReviewError("");
+
+    document
+      .getElementById("destination-review-form")
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  // Delete the logged-in user's review
+  async function handleDeleteReview(reviewId) {
+    if (!window.confirm("Are you sure you want to delete your review?")) {
+      return;
+    }
+
+    setReviewMessage("");
+    setReviewError("");
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/reviews/${reviewId}`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Unable to delete review.");
+      }
+
+      setReviewMessage(result.message || "Review deleted successfully.");
+      setEditingReviewId(null);
+      setReviewComment("");
+      setReviewRating(5);
+
+      const refreshResponse = await fetch(
+        `${API_URL}/api/reviews/destination/${destinationId}`
+      );
+      const refreshed = await refreshResponse.json();
+
+      if (refreshResponse.ok) {
+        setReviews(Array.isArray(refreshed.data) ? refreshed.data : []);
+        setAverageRating(Number(refreshed.averageRating) || 0);
+        setTotalReviews(Number(refreshed.totalReviews) || 0);
+      }
+    } catch (err) {
+      setReviewError(err.message);
+    }
   }
 
   return (
@@ -889,6 +1105,183 @@ export default function HiddenGems() {
           </p>
         </section>
       )}
+
+      {/* Destination Reviews and Ratings */}
+      <section className="destination-reviews-section">
+        <div className="hidden-gems-section-heading">
+          <div>
+            <h2>Reviews & Ratings</h2>
+            <p>Share your experience of {destinationName}.</p>
+          </div>
+        </div>
+
+        <div className="reviews-summary">
+          <div className="reviews-average">
+            <strong>{averageRating.toFixed(1)}</strong>
+            <span className="reviews-stars">
+              {"★".repeat(Math.round(averageRating))}
+              {"☆".repeat(5 - Math.round(averageRating))}
+            </span>
+            <small>Based on {totalReviews} {totalReviews === 1 ? "review" : "reviews"}</small>
+          </div>
+        </div>
+
+        {reviewMessage && (
+          <div className="review-success-message">{reviewMessage}</div>
+        )}
+
+        {reviewError && (
+          <div className="review-error-message">{reviewError}</div>
+        )}
+
+        <div className="review-form-card" id="destination-review-form">
+          <h3>{editingReviewId ? "Edit Your Review" : myReview ? "Your Review" : "Write a Review"}</h3>
+
+          {!token ? (
+            <p>
+              Please <button type="button" className="review-inline-button" onClick={() => navigate("/login")}>log in</button> to rate and review this destination.
+            </p>
+          ) : myReview && !editingReviewId ? (
+            <div>
+              <p>You have already reviewed this destination. You can edit your review below.</p>
+              <button
+                type="button"
+                className="review-action-button"
+                onClick={() => handleEditReview(myReview)}
+              >
+                Edit My Review
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleReviewSubmit}>
+              <label className="review-field-label">Your Rating</label>
+              <div className="review-star-picker" role="radiogroup" aria-label="Select rating">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    className={star <= reviewRating ? "review-star selected" : "review-star"}
+                    onClick={() => setReviewRating(star)}
+                    aria-label={`${star} star${star > 1 ? "s" : ""}`}
+                    aria-pressed={reviewRating === star}
+                  >
+                    ★
+                  </button>
+                ))}
+              </div>
+
+              <label className="review-field-label" htmlFor="review-comment">
+                Your Experience
+              </label>
+              <textarea
+                id="review-comment"
+                value={reviewComment}
+                onChange={(event) => setReviewComment(event.target.value)}
+                placeholder="Tell other travellers about your experience..."
+                minLength={5}
+                maxLength={1000}
+                rows={4}
+                required
+              />
+
+              <div className="review-form-actions">
+                <button
+                  type="submit"
+                  className="review-action-button"
+                  disabled={reviewSubmitting}
+                >
+                  {reviewSubmitting
+                    ? "Submitting..."
+                    : editingReviewId
+                    ? "Update Review"
+                    : "Submit Review"}
+                </button>
+
+                {editingReviewId && (
+                  <button
+                    type="button"
+                    className="review-cancel-button"
+                    onClick={() => {
+                      setEditingReviewId(null);
+                      setReviewComment("");
+                      setReviewRating(5);
+                      setReviewError("");
+                    }}
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
+        </div>
+
+        <div className="destination-reviews-list">
+          <h3>Traveller Reviews ({totalReviews})</h3>
+
+          {reviewLoading ? (
+            <p className="reviews-empty-message">Loading reviews...</p>
+          ) : reviews.length === 0 ? (
+            <p className="reviews-empty-message">
+              No reviews yet. Be the first to share your experience!
+            </p>
+          ) : (
+            reviews.map((review) => {
+              const reviewUserId =
+                typeof review.user === "object"
+                  ? review.user?._id
+                  : review.user;
+
+              const isMyReview =
+                currentUserId &&
+                String(reviewUserId) === String(currentUserId);
+
+              return (
+                <article className="destination-review-card" key={review._id}>
+                  <div className="destination-review-top">
+                    <div>
+                      <strong>
+                        {typeof review.user === "object"
+                          ? review.user?.name || "Traveller"
+                          : "Traveller"}
+                      </strong>
+                      <div className="review-display-stars">
+                        {"★".repeat(review.rating)}
+                        {"☆".repeat(5 - review.rating)}
+                      </div>
+                    </div>
+
+                    <small>
+                      {review.createdAt
+                        ? new Date(review.createdAt).toLocaleDateString()
+                        : ""}
+                    </small>
+                  </div>
+
+                  <p>{review.comment}</p>
+
+                  {isMyReview && (
+                    <div className="review-owner-actions">
+                      <button
+                        type="button"
+                        onClick={() => handleEditReview(review)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteReview(review._id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  )}
+                </article>
+              );
+            })
+          )}
+        </div>
+      </section>
 
       {/* Data source note */}
       <section className="hidden-gems-note">

@@ -452,3 +452,234 @@
   background: #166534;
   transform: translateY(-2px);
 }
+
+/* =====================================
+   DESTINATION REVIEWS & RATINGS
+===================================== */
+
+.destination-reviews-section {
+  max-width: 1200px;
+  margin: 60px auto;
+  padding: 0 25px;
+}
+
+.reviews-summary {
+  background: #f7f9f7;
+  border-radius: 12px;
+  padding: 25px;
+  margin: 25px 0;
+}
+
+.reviews-average {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.reviews-average strong {
+  font-size: 36px;
+  color: #164b3b;
+}
+
+.reviews-stars,
+.review-display-stars {
+  color: #efa928;
+  font-size: 22px;
+  letter-spacing: 3px;
+}
+
+.reviews-average small {
+  color: #777;
+}
+
+.review-form-card {
+  background: white;
+  padding: 25px;
+  border: 1px solid #e8e8e8;
+  border-radius: 12px;
+  margin-bottom: 30px;
+}
+
+.review-form-card h3 {
+  color: #164b3b;
+  margin-bottom: 20px;
+}
+
+.review-field-label {
+  display: block;
+  font-weight: 600;
+  margin: 18px 0 10px;
+  color: #333;
+}
+
+.review-star-picker {
+  display: flex;
+  gap: 8px;
+}
+
+.review-star {
+  border: none;
+  background: transparent;
+  font-size: 32px;
+  color: #ccc;
+  cursor: pointer;
+}
+
+.review-star.selected {
+  color: #efa928;
+}
+
+.review-form-card textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.review-form-card textarea:focus {
+  outline: none;
+  border-color: #16834a;
+}
+
+.review-form-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.review-action-button,
+.review-cancel-button {
+  padding: 11px 20px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.review-action-button {
+  background: #164b3b;
+  color: white;
+}
+
+.review-action-button:hover {
+  background: #0e382c;
+}
+
+.review-action-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.review-cancel-button {
+  background: #eee;
+  color: #333;
+}
+
+.review-inline-button {
+  border: none;
+  background: none;
+  color: #16834a;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.destination-reviews-list h3 {
+  color: #164b3b;
+  margin-bottom: 20px;
+}
+
+.destination-review-card {
+  background: white;
+  padding: 22px;
+  border: 1px solid #e8e8e8;
+  border-radius: 12px;
+  margin-bottom: 15px;
+}
+
+.destination-review-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+}
+
+.destination-review-top strong {
+  color: #164b3b;
+}
+
+.destination-review-top small {
+  color: #888;
+}
+
+.destination-review-card p {
+  color: #555;
+  line-height: 1.6;
+  margin-top: 12px;
+}
+
+.review-display-stars {
+  font-size: 17px;
+  margin-top: 5px;
+}
+
+.review-owner-actions {
+  display: flex;
+  gap: 15px;
+  margin-top: 15px;
+}
+
+.review-owner-actions button {
+  border: none;
+  background: transparent;
+  color: #16834a;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.review-owner-actions button:last-child {
+  color: #d62828;
+}
+
+.review-success-message,
+.review-error-message {
+  padding: 13px 16px;
+  border-radius: 8px;
+  margin-bottom: 15px;
+}
+
+.review-success-message {
+  background: #e5f6eb;
+  color: #16834a;
+}
+
+.review-error-message {
+  background: #ffe9e9;
+  color: #c62828;
+}
+
+.reviews-empty-message {
+  color: #777;
+  padding: 20px 0;
+}
+
+@media (max-width: 600px) {
+  .destination-reviews-section {
+    padding: 0 15px;
+  }
+
+  .review-form-card {
+    padding: 18px;
+  }
+
+  .reviews-average {
+    gap: 10px;
+  }
+
+  .destination-review-top {
+    flex-direction: column;
+  }
+}

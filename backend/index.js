@@ -16,6 +16,7 @@ const budgetRoutes = require("./routes/budgetRoutes");
 const travelAssistantRoutes = require("./routes/travelAssistantRoutes");
 const weatherRoutes = require("./routes/weatherRoutes");
 const favoriteRoutes = require("./routes/favoriteRoutes");
+const reviewRoutes = require("./routes/reviewRoutes");
 
 // =====================================
 // Import Database and Middleware
@@ -59,6 +60,7 @@ app.use("/api/weather", weatherRoutes);
 
 // Favorites API
 app.use("/api/favorites", favoriteRoutes);
+app.use("/api/reviews", reviewRoutes);
 
 // =====================================
 // Health Check API

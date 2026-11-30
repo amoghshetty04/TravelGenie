@@ -1505,3 +1505,81 @@ body,
     grid-template-columns: 1fr;
   }
 }
+
+/* =====================================
+   FAVORITES HEART BUTTON
+===================================== */
+
+.destination-image-container {
+  position: relative;
+}
+
+.favorite-button {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 50%;
+  background: white;
+  color: #444;
+  font-size: 25px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.15);
+  transition: transform 0.2s ease, background 0.2s ease;
+  z-index: 2;
+}
+
+.favorite-button:hover {
+  transform: scale(1.12);
+}
+
+.favorite-button.active {
+  color: #e63946;
+}
+
+.favorite-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+.favorites-page {
+  padding: 40px 6%;
+  min-height: 70vh;
+}
+
+.favorites-header {
+  text-align: center;
+  margin-bottom: 35px;
+}
+
+.favorites-header h1 {
+  margin-bottom: 10px;
+}
+
+.favorites-empty {
+  text-align: center;
+  padding: 70px 20px;
+}
+
+.favorites-empty button,
+.favorite-card-actions button {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.favorite-card-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.remove-favorite-button {
+  background: #ffe5e5;
+  color: #d62828;
+}

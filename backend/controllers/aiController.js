@@ -225,8 +225,10 @@ const generateWithGemini = async (prompt) => {
     model: "gemini-3.8-flash",
     contents: prompt,
     config: {
+      maxOutputTokens: 8192,
+      temperature: 0.7,
       httpOptions: {
-        timeout: 30000,
+        timeout: 60000,
       },
     },
   });
@@ -234,6 +236,11 @@ const generateWithGemini = async (prompt) => {
   if (!response.text) {
     throw new Error("Gemini returned an empty response.");
   }
+
+  console.log(
+    "Gemini itinerary generated. Characters:",
+    response.text.length
+  );
 
   return response.text;
 };
@@ -245,6 +252,7 @@ const generateWithGemini = async (prompt) => {
 const generateWithGroq = async (prompt) => {
   const response = await groq.chat.completions.create({
     model: "openai/gpt-oss-20b",
+
     messages: [
       {
         role: "system",
@@ -256,20 +264,40 @@ Follow all instructions in the user's prompt, especially the rules
 about OpenStreetMap attraction data and weather accuracy.
 
 Never invent weather forecasts or claim that an attraction was
-retrieved from OpenStreetMap unless it appears in the supplied data.`,
+retrieved from OpenStreetMap unless it appears in the supplied data.
+
+IMPORTANT:
+Complete every requested day.
+Never stop halfway through a sentence.
+Include the trip summary and travel tips after the final day.`,
       },
       {
         role: "user",
         content: prompt,
       },
     ],
+
     temperature: 0.7,
+    max_completion_tokens: 8192,
   });
 
-  const itinerary = response.choices?.[0]?.message?.content;
+  const choice = response.choices?.[0];
+  const itinerary = choice?.message?.content;
+
+  console.log("Groq finish reason:", choice?.finish_reason);
+  console.log(
+    "Groq itinerary characters:",
+    itinerary?.length || 0
+  );
 
   if (!itinerary) {
     throw new Error("Groq returned an empty response.");
+  }
+
+  if (choice.finish_reason === "length") {
+    throw new Error(
+      "Groq stopped because the output token limit was reached."
+    );
   }
 
   return itinerary;
@@ -281,6 +309,7 @@ retrieved from OpenStreetMap unless it appears in the supplied data.`,
 
 const createBudgetPlan = (budget, numberOfDays, travellers) => {
   const budgetText = String(budget).trim();
+
   const amounts = [...budgetText.matchAll(/\d[\d,]*/g)]
     .map((match) => Number(match[0].replace(/,/g, "")))
     .filter(Number.isFinite);
@@ -306,6 +335,7 @@ const createBudgetPlan = (budget, numberOfDays, travellers) => {
   } else if (amounts.length >= 2) {
     minimumBudget = Math.min(amounts[0], amounts[1]);
     maximumBudget = Math.max(amounts[0], amounts[1]);
+
     estimatedTotal = Math.round(
       (minimumBudget + maximumBudget) / 2
     );
@@ -342,6 +372,7 @@ const createBudgetPlan = (budget, numberOfDays, travellers) => {
   });
 
   // Distribute category costs across all trip days.
+
   const dailyCosts = Array.from(
     { length: numberOfDays },
     (_, index) => {
@@ -379,22 +410,28 @@ const createBudgetPlan = (budget, numberOfDays, travellers) => {
     minimumBudget,
     maximumBudget,
     estimatedTotal,
+
     estimatedPerTraveller: Math.round(
       estimatedTotal / travellers
     ),
+
     dailyCosts,
     categoryCosts,
+
     withinSelectedRange:
       estimatedTotal >= minimumBudget &&
       (maximumBudget === null ||
         estimatedTotal <= maximumBudget),
+
     remainingFromMaximum:
       maximumBudget === null
         ? null
         : maximumBudget - estimatedTotal,
+
     dailyTotal,
+
     note:
-      "Illustrative budget allocation. Actual expenses may vary."
+      "Illustrative budget allocation. Actual expenses may vary.",
   };
 };
 
@@ -505,6 +542,7 @@ const generateItinerary = async (req, res) => {
         travelDate,
         numberOfDays
       ),
+
       getNearbyAttractions(latitude, longitude),
     ]);
 
@@ -756,6 +794,21 @@ IMPORTANT FORMATTING RULES:
 - Do not include an extra day.
 - Clearly distinguish OSM-sourced attractions from unverified suggestions.
 - Never fabricate OpenStreetMap attribution for unlisted places.
+
+FINAL COMPLETION CHECK:
+
+Before finishing your response, verify that you have included
+all ${numberOfDays} requested day headings.
+
+The final response must include:
+${Array.from(
+  { length: numberOfDays },
+  (_, index) => `## Day ${index + 1} - Day Title`
+).join("\n")}
+
+After Day ${numberOfDays}, include Trip Summary and Travel Tips.
+
+Do not end the response before completing all requested sections.
 `;
 
     // =====================================

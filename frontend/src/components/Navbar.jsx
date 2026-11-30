@@ -69,17 +69,22 @@ function Navbar() {
           About
         </NavLink>
 
-        {/* MY TRIPS - Only visible after login */}
+        {/* USER LINKS - Only visible after login */}
         {user && (
-          <NavLink to="/my-trips">
-            My Trips
-          </NavLink>
+          <>
+            <NavLink to="/my-trips">
+              My Trips
+            </NavLink>
+
+            <NavLink to="/favorites">
+              ❤️ My Favorites
+            </NavLink>
+          </>
         )}
       </div>
 
       {/* AUTHENTICATION ACTIONS */}
       <div className="nav-actions">
-
         {user ? (
           <>
             <span className="welcome-user">
@@ -110,7 +115,6 @@ function Navbar() {
             </button>
           </>
         )}
-
       </div>
 
     </nav>

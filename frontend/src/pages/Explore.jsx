@@ -20,9 +20,16 @@ function Explore() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalDestinations, setTotalDestinations] = useState(0);
 
+  // Favorites states
+  const [favorites, setFavorites] = useState(new Set());
+  const [favoriteLoading, setFavoriteLoading] = useState(new Set());
+
   const limit = 8;
 
-  // Fetch destinations from backend
+  // =====================================
+  // Fetch destinations
+  // =====================================
+
   useEffect(() => {
     const fetchDestinations = async () => {
       try {
@@ -71,7 +78,142 @@ function Explore() {
     fetchDestinations();
   }, [search, selectedState, selectedCategory, page]);
 
+  // =====================================
+  // Fetch user's existing favorites
+  // =====================================
+
+  useEffect(() => {
+    const fetchFavorites = async () => {
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        setFavorites(new Set());
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          "http://localhost:8000/api/favorites",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Unable to fetch favorites");
+        }
+
+        const result = await response.json();
+
+        const favoriteIds = (result.data || [])
+          .filter((item) => item.destination)
+          .map((item) => item.destination._id);
+
+        setFavorites(new Set(favoriteIds));
+
+      } catch (err) {
+        console.error("Error fetching favorites:", err);
+      }
+    };
+
+    fetchFavorites();
+  }, []);
+
+  // =====================================
+  // Add or remove favorite
+  // =====================================
+
+  const handleToggleFavorite = async (place) => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      navigate("/login", {
+        state: {
+          message: "Please log in to save your favorite destinations.",
+        },
+      });
+      return;
+    }
+
+    if (favoriteLoading.has(place._id)) {
+      return;
+    }
+
+    const isFavorite = favorites.has(place._id);
+
+    setFavoriteLoading((previous) => {
+      const updated = new Set(previous);
+      updated.add(place._id);
+      return updated;
+    });
+
+    try {
+      let response;
+
+      if (isFavorite) {
+        response = await fetch(
+          `http://localhost:8000/api/favorites/${place._id}`,
+          {
+            method: "DELETE",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+      } else {
+        response = await fetch(
+          "http://localhost:8000/api/favorites",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              destinationId: place._id,
+            }),
+          }
+        );
+      }
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.message || "Unable to update favorites."
+        );
+      }
+
+      setFavorites((previous) => {
+        const updated = new Set(previous);
+
+        if (isFavorite) {
+          updated.delete(place._id);
+        } else {
+          updated.add(place._id);
+        }
+
+        return updated;
+      });
+
+    } catch (err) {
+      console.error("Favorite update error:", err);
+      alert(err.message || "Unable to update favorites.");
+    } finally {
+      setFavoriteLoading((previous) => {
+        const updated = new Set(previous);
+        updated.delete(place._id);
+        return updated;
+      });
+    }
+  };
+
+  // =====================================
   // Clear filters
+  // =====================================
+
   const clearFilters = () => {
     setSearch("");
     setSelectedState("");
@@ -97,7 +239,10 @@ function Explore() {
     setPage(1);
   };
 
-  // Navigate to Hidden Gems page
+  // =====================================
+  // Navigate to Hidden Gems
+  // =====================================
+
   const handleExploreDestination = (place) => {
     const coordinates = place.location?.coordinates;
 
@@ -111,7 +256,6 @@ function Explore() {
       return;
     }
 
-    // GeoJSON coordinates: [longitude, latitude]
     navigate(`/hidden-gems/${place._id}`, {
       state: {
         name: place.name,
@@ -121,6 +265,10 @@ function Explore() {
       },
     });
   };
+
+  // =====================================
+  // Render
+  // =====================================
 
   return (
     <section className="destinations-section" id="destinations">
@@ -195,67 +343,98 @@ function Explore() {
         ) : destinations.length === 0 ? (
           <p>No destinations found. Try different filters.</p>
         ) : (
-          destinations.map((place) => (
-            <article
-              className="destination-card"
-              key={place._id}
-            >
+          destinations.map((place) => {
+            const isFavorite = favorites.has(place._id);
+            const isUpdating = favoriteLoading.has(place._id);
 
-              {/* IMAGE */}
-              <div className="destination-image-container">
+            return (
+              <article
+                className="destination-card"
+                key={place._id}
+              >
 
-                <img
-                  src={place.imageUrl || ""}
-                  alt={place.name}
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
+                {/* IMAGE */}
+                <div className="destination-image-container">
 
-                    if (e.currentTarget.nextElementSibling) {
-                      e.currentTarget.nextElementSibling.style.display = "flex";
+                  <img
+                    src={place.imageUrl || ""}
+                    alt={place.name}
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+
+                      if (e.currentTarget.nextElementSibling) {
+                        e.currentTarget.nextElementSibling.style.display = "flex";
+                      }
+                    }}
+                  />
+
+                  <div className="destination-image-placeholder">
+                    Image unavailable
+                  </div>
+
+                  {/* FAVORITE BUTTON */}
+                  <button
+                    type="button"
+                    className={`favorite-button ${
+                      isFavorite ? "active" : ""
+                    }`}
+                    onClick={() => handleToggleFavorite(place)}
+                    disabled={isUpdating}
+                    aria-label={
+                      isFavorite
+                        ? `Remove ${place.name} from favorites`
+                        : `Add ${place.name} to favorites`
                     }
-                  }}
-                />
+                    title={
+                      isFavorite
+                        ? "Remove from Favorites"
+                        : "Add to Favorites"
+                    }
+                  >
+                    {isUpdating
+                      ? "..."
+                      : isFavorite
+                        ? "♥"
+                        : "♡"}
+                  </button>
 
-                <div className="destination-image-placeholder">
-                  Image unavailable
                 </div>
 
-              </div>
+                {/* DESTINATION DETAILS */}
+                <div className="destination-info">
 
-              {/* DESTINATION DETAILS */}
-              <div className="destination-info">
+                  <p>{place.state}, India</p>
 
-                <p>{place.state}, India</p>
+                  <div className="category-badges">
+                    {place.categories?.map((category) => (
+                      <span
+                        className="category-badge"
+                        key={category}
+                      >
+                        {category}
+                      </span>
+                    ))}
+                  </div>
 
-                <div className="category-badges">
-                  {place.categories?.map((category) => (
-                    <span
-                      className="category-badge"
-                      key={category}
-                    >
-                      {category}
-                    </span>
-                  ))}
+                  <h3>{place.name}</h3>
+
+                  <p className="destination-description">
+                    {place.description ||
+                      "Discover this beautiful destination."}
+                  </p>
+
+                  <button
+                    type="button"
+                    className="explore-btn"
+                    onClick={() => handleExploreDestination(place)}
+                  >
+                    Discover Hidden Gems →
+                  </button>
+
                 </div>
-
-                <h3>{place.name}</h3>
-
-                <p className="destination-description">
-                  {place.description ||
-                    "Discover this beautiful destination."}
-                </p>
-
-                <button
-                  type="button"
-                  className="explore-btn"
-                  onClick={() => handleExploreDestination(place)}
-                >
-                  Discover Hidden Gems →
-                </button>
-
-              </div>
-            </article>
-          ))
+              </article>
+            );
+          })
         )}
 
       </div>
